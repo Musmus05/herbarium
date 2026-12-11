@@ -46,6 +46,7 @@ La vidéo complète (1 min, avec chapitres) est sur [la page d'accueil](https://
   - [6. Supprimer une candidature ou un CV](#6-supprimer-une-candidature-ou-un-cv)
   - [7. Lire votre vue d'ensemble](#7-lire-votre-vue-densemble)
   - [8. Votre profil et vos données](#8-votre-profil-et-vos-données)
+- [Brancher un agent (MCP)](#brancher-un-agent-mcp)
 - [Lancer en local](#lancer-en-local)
 - [Architecture](#architecture)
 - [Les peintures : comment ça marche](#les-peintures--comment-ça-marche)
@@ -192,8 +193,62 @@ Cliquez sur votre nom en bas de la barre latérale.
 | Nom, formation, langue | Modifiez puis **Enregistrer**. |
 | Changer d'e-mail | Nouvelle adresse, **Changer d'adresse**, puis confirmez depuis l'e-mail reçu. |
 | Changer de mot de passe | Nouveau mot de passe deux fois, **Changer le mot de passe**. |
-| Exporter vos données | **Exporter mes données (JSON)** : candidatures, CV, historique et profil. |
+| Exporter vos données | **Exporter mes données (JSON)** : candidatures, CV, historique, profil, clés d'agents (sans leur valeur) et journal. |
+| Brancher un agent | Section **Agents** : voir [Brancher un agent (MCP)](#brancher-un-agent-mcp). |
 | Supprimer votre compte | Tapez `SUPPRIMER`, puis **Supprimer définitivement**. Tout est effacé, fichiers compris. |
+
+---
+
+## Brancher un agent (MCP)
+
+Herbarium expose un serveur [MCP](https://modelcontextprotocol.io) : un assistant comme Claude, Cursor ou ChatGPT peut lire vos candidatures, en ajouter, compléter une fiche ou changer un statut à votre place. Exemples de demandes : « ajoute la candidature que je viens d'envoyer chez Inria », « quelles relances dois-je faire aujourd'hui ? », « passe la N° 012 en entretien ».
+
+**1. Créer une clé.** Profil → **Agents** : donnez-lui un nom (celui de l'agent), choisissez les droits et une expiration, puis **Créer la clé**. Copiez-la tout de suite : elle ne sera plus affichée.
+
+| Droits | Ce que l'agent peut faire |
+|---|---|
+| Lecture seule | lister, lire une fiche et son historique, relances à faire, statistiques, liste des CV |
+| Lecture et écriture | tout cela, plus ajouter une candidature, modifier ses champs, changer son statut |
+
+Aucun agent ne peut supprimer quoi que ce soit, ni lire ou envoyer des fichiers PDF.
+
+**2. Brancher l'agent.** Adresse : `https://herbarium-eta.vercel.app/api/mcp`, avec l'en-tête `Authorization: Bearer hbm_…`.
+
+Claude Code :
+
+```bash
+claude mcp add --transport http herbarium https://herbarium-eta.vercel.app/api/mcp \
+  --header "Authorization: Bearer hbm_votre_clé"
+```
+
+Cursor (`~/.cursor/mcp.json`), VS Code, Windsurf et les autres clients qui acceptent un serveur distant :
+
+```json
+{
+  "mcpServers": {
+    "herbarium": {
+      "url": "https://herbarium-eta.vercel.app/api/mcp",
+      "headers": { "Authorization": "Bearer hbm_votre_clé" }
+    }
+  }
+}
+```
+
+**3. Suivre ce qu'il fait.** Chaque changement d'un agent est signé du nom de sa clé dans l'historique de la fiche (« Entretien, par Claude »), et la section **Activité des agents** du profil liste toutes ses actions. Une clé se révoque d'un clic ; l'agent perd l'accès immédiatement.
+
+| Outil | Rôle |
+|---|---|
+| `whoami` | nom et droits de la clé |
+| `list_applications` | candidatures, filtrables par statut, type ou texte |
+| `get_application` | une fiche complète avec son historique, par id ou par numéro |
+| `list_follow_ups` | candidatures en attente dont la date de relance est passée |
+| `get_stats` | nombre par statut et par type, taux de réponse, délai médian |
+| `list_cvs` | versions de CV et nombre de candidatures pour chacune |
+| `create_application` | ajoute une candidature |
+| `update_application` | modifie les champs passés, et eux seuls |
+| `set_status` | change le statut |
+
+Sécurité : seule l'empreinte SHA-256 de la clé est stockée ; chaque appel passe par la fonction SQL `agent_call`, qui vérifie la clé, son expiration et ses droits, n'agit que sur les lignes de son propriétaire et limite à 60 appels par minute. Sur le compte de démonstration, les clés expirent au bout d'une heure.
 
 ---
 
@@ -240,6 +295,8 @@ flowchart LR
   U -->|envoi direct des PDF et photos| S[(Supabase Storage<br/>buckets privés cvs, avatars)]
   N -->|session, requêtes| A[Supabase Auth]
   N -->|SQL via PostgREST| P[(Postgres<br/>RLS par utilisateur)]
+  G[Agents MCP<br/>Claude, Cursor...] -->|/api/mcp + clé personnelle| N
+  N -->|agent_call| P
   P -->|trigger| H[status_events<br/>historique]
   U -.->|p5.brush WebGL2<br/>ou images enregistrées| V[Planches peintes]
 ```
@@ -249,11 +306,12 @@ flowchart LR
 | `src/app` | routes : accueil, connexion, `/app` (vue d'ensemble, candidatures, CV, profil) |
 | `src/components/brush` | botanique, génome des spécimens, scènes, peintre en direct, catalogue des images |
 | `src/lib` | domaine, statistiques, dates, dictionnaires FR/EN, clients Supabase |
-| `supabase/migrations` | schéma SQL, RLS, stockage, suppression de compte |
+| `supabase/migrations` | schéma SQL, RLS, stockage, suppression de compte, accès des agents |
+| `src/lib/agents`, `src/app/api/mcp` | serveur MCP et clés personnelles des agents |
 | `public/frames` | peintures enregistrées (lecture dans Firefox) |
 | `PRODUCT.md`, `DESIGN.md` | ce que fait le produit, et son système visuel |
 
-**Modèle de données** : `applications` (numéro d'accession par utilisateur, statut, type, canal, dates, CV, contact, notes, retour), `cvs` (versions et fichier PDF), `status_events` (historique écrit par trigger), `profiles` (nom, formation, langue, photo). Toutes les tables sont protégées par Row Level Security : un utilisateur ne lit et n'écrit que ses lignes.
+**Modèle de données** : `applications` (numéro d'accession par utilisateur, statut, type, canal, dates, CV, contact, notes, retour), `cvs` (versions et fichier PDF), `status_events` (historique écrit par trigger), `profiles` (nom, formation, langue, photo), `api_tokens` (clés des agents, hachées), `agent_activity` (journal des actions des agents). Toutes les tables sont protégées par Row Level Security : un utilisateur ne lit et n'écrit que ses lignes.
 
 ---
 

@@ -40,3 +40,46 @@ jobs:
           version: 2.122.0
       - run: supabase db start
       - run: supabase db lint --level error
+      - name: Agent access checks
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/checks/agent_access.sql
+
+  agents:
+    name: Agents end-to-end
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      WRITE_KEY: hbm_ci_writer_key_for_the_smoke_test
+      READ_KEY: hbm_ci_reader_key_for_the_smoke_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.0
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime
+      - name: Point the app at the local Supabase
+        run: |
+          s=$(supabase status -o json)
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL <<<"$s")" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r '.PUBLISHABLE_KEY // .ANON_KEY' <<<"$s")" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - name: Start the app
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/ && exit 0; sleep 1; done
+          cat next.log; exit 1
+      - name: Create demo keys
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<SQL
+          insert into public.api_tokens (user_id, name, token_hash, prefix, scope) values
+            ('11111111-1111-4111-8111-111111111111', 'CI writer', encode(extensions.digest('$WRITE_KEY', 'sha256'), 'hex'), 'hbm_ci_w', 'write'),
+            ('11111111-1111-4111-8111-111111111111', 'CI reader', encode(extensions.digest('$READ_KEY', 'sha256'), 'hex'), 'hbm_ci_r', 'read');
+          SQL
+      - run: node scripts/mcp-smoke.mjs http://localhost:3000 "$WRITE_KEY" "$READ_KEY"
+      - if: failure()
+        run: cat next.log

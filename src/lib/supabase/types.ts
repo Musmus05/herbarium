@@ -23,7 +23,19 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "applications": {
+            "agent_activity": {
+                  Row: { "action": string,"agent": string,"application_id": string | null,"at": string,"id": number,"summary": string,"token_id": string | null,"user_id": string }
+                  ComputedFields: never
+                  Insert: { "action": string,"agent": string,"application_id"?: string | null,"at"?: string,"id"?: never,"summary": string,"token_id"?: string | null,"user_id": string }
+                  Update: { "action"?: string,"agent"?: string,"application_id"?: string | null,"at"?: string,"id"?: never,"summary"?: string,"token_id"?: string | null,"user_id"?: string }
+                  Relationships: []
+                },"api_tokens": {
+                  Row: { "created_at": string,"expires_at": string | null,"id": string,"last_used_at": string | null,"name": string,"prefix": string,"scope": string,"token_hash": string,"user_id": string,"window_count": number,"window_started_at": string | null }
+                  ComputedFields: never
+                  Insert: { "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name": string,"prefix": string,"scope"?: string,"token_hash": string,"user_id"?: string,"window_count"?: number,"window_started_at"?: string | null }
+                  Update: { "created_at"?: string,"expires_at"?: string | null,"id"?: string,"last_used_at"?: string | null,"name"?: string,"prefix"?: string,"scope"?: string,"token_hash"?: string,"user_id"?: string,"window_count"?: number,"window_started_at"?: string | null }
+                  Relationships: []
+                },"applications": {
                   Row: {
                     "answered_on": string | null,"applied_on": string | null,"channel": Database["public"]['Enums']["application_channel"],"city": string | null,"company": string,"contact_email": string | null,"contact_name": string | null,"country": string | null,"created_at": string,"cv_id": string | null,"duration_months": number | null,"feedback": string | null,"follow_up_on": string | null,"id": string,"notes": string | null,"number": number,"role": string,"start_on": string | null,"status": Database["public"]['Enums']["application_status"],"type": Database["public"]['Enums']["internship_type"],"updated_at": string,"url": string | null,"user_id": string
                   }
@@ -73,14 +85,14 @@ isOneToOne: false
                   ]
                 },"status_events": {
                   Row: {
-                    "application_id": string,"at": string,"id": number,"status": Database["public"]['Enums']["application_status"],"user_id": string
+                    "actor": string | null,"application_id": string,"at": string,"id": number,"status": Database["public"]['Enums']["application_status"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "application_id": string,"at"?: string,"id"?: never,"status": Database["public"]['Enums']["application_status"],"user_id": string
+                    "actor"?: string | null,"application_id": string,"at"?: string,"id"?: never,"status": Database["public"]['Enums']["application_status"],"user_id": string
                   }
                   Update: {
-                    "application_id"?: string,"at"?: string,"id"?: never,"status"?: Database["public"]['Enums']["application_status"],"user_id"?: string
+                    "actor"?: string | null,"application_id"?: string,"at"?: string,"id"?: never,"status"?: Database["public"]['Enums']["application_status"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -97,7 +109,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "delete_my_account":
+            "agent_call":
+{ Args: { "p_token": string,"p_tool": string,"p_args"?: Json }; Returns: Json
+                           },"delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            }
           }
