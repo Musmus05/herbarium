@@ -82,6 +82,7 @@ function Snippet({ title, code, t }: { title: string; code: string; t: Dictionar
 export function AgentsSection({
   t,
   fieldLabels,
+  statusLabels,
   locale,
   keys,
   activity,
@@ -90,6 +91,7 @@ export function AgentsSection({
 }: {
   t: Dictionary["agents"];
   fieldLabels: Record<string, string>;
+  statusLabels: Record<string, string>;
   locale: string;
   keys: Key[];
   activity: Activity[];
@@ -114,6 +116,12 @@ export function AgentsSection({
     : "";
 
   function describe(e: Activity) {
+    if (e.action === "set_status") {
+      return e.summary
+        .split(" → ")
+        .map((k) => statusLabels[k] ?? k)
+        .join(" → ");
+    }
     if (e.action !== "update_application") return e.summary;
     return e.summary
       .split(", ")

@@ -60,6 +60,7 @@ export default async function ProfilePage() {
         <AgentsSection
           t={t.agents}
           fieldLabels={fieldLabels}
+          statusLabels={t.status}
           locale={locale}
           keys={keys}
           activity={activity}

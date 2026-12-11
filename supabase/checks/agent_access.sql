@@ -24,7 +24,7 @@ grant select on expected to anon;
 
 set local role anon;
 
-do $
+do $$
 declare
   w constant text := 'hbm_writewritewritewritewrite';
   r constant text := 'hbm_readreadreadreadreadread';
