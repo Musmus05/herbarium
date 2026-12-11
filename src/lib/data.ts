@@ -70,3 +70,29 @@ export async function getRailStats() {
     nextNumber: (last.data?.number ?? 0) + 1,
   };
 }
+
+/** Personal keys for agents (the hash is never selected; see agent_access migration). */
+export async function getAgentKeys() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("api_tokens")
+    .select("id, name, prefix, scope, expires_at, last_used_at, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+/** What agents changed, newest first, with the application each entry is about. */
+export async function getAgentActivity(applicationId?: string, limit = 40) {
+  const supabase = await createClient();
+  let query = supabase.from("agent_activity").select("*").order("at", { ascending: false }).limit(limit);
+  if (applicationId) query = query.eq("application_id", applicationId);
+  const { data, error } = await query;
+  if (error) throw error;
+  const ids = [...new Set(data.map((e) => e.application_id).filter((v): v is string => Boolean(v)))];
+  const apps = ids.length
+    ? ((await supabase.from("applications").select("id, number, company").in("id", ids)).data ?? [])
+    : [];
+  const byId = new Map(apps.map((a) => [a.id, a]));
+  return data.map((e) => ({ ...e, application: e.application_id ? (byId.get(e.application_id) ?? null) : null }));
+}

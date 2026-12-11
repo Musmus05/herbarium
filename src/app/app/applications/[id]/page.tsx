@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Pencil } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/server";
-import { getApplication, getCvs } from "@/lib/data";
+import { getAgentActivity, getApplication, getCvs } from "@/lib/data";
 import { format } from "@/lib/i18n/dictionaries";
 import { accession, isAnswered, WAITING } from "@/lib/domain";
 import { daysBetween, daysFromToday, formatDay, toIsoDay } from "@/lib/dates";
@@ -20,11 +20,19 @@ export async function generateMetadata({ params }: PageProps<"/app/applications/
 
 export default async function ApplicationPage({ params }: PageProps<"/app/applications/[id]">) {
   const { id } = await params;
-  const [{ locale, t }, { application: a, events }, cvs] = await Promise.all([
+  const [{ locale, t }, { application: a, events }, cvs, agentEdits] = await Promise.all([
     getDictionary(),
     getApplication(id),
     getCvs(),
+    getAgentActivity(id, 20),
   ]);
+  // Status moves are already in the history; agent edits of other fields join it.
+  const timeline = [
+    ...events.map((e) => ({ key: `s${e.id}`, at: e.at, status: e.status, actor: e.actor, edit: false })),
+    ...agentEdits
+      .filter((e) => e.action === "update_application")
+      .map((e) => ({ key: `a${e.id}`, at: e.at, status: null, actor: e.agent, edit: true })),
+  ].sort((x, y) => x.at.localeCompare(y.at));
   const cv = cvs.find((c) => c.id === a.cv_id);
   const place = [a.city, a.country].filter(Boolean).join(", ");
   const waitingDays = a.applied_on && WAITING.includes(a.status) ? -daysFromToday(a.applied_on) : null;
@@ -85,14 +93,19 @@ export default async function ApplicationPage({ params }: PageProps<"/app/applic
           <section>
             <h2 className="font-serif text-lg font-semibold">{t.detail.history}</h2>
             <ol className="mt-3 border-l border-rule-strong pl-5">
-              {events.map((e) => (
-                <li key={e.id} className="relative pb-4 last:pb-0">
+              {timeline.map((e) => (
+                <li key={e.key} className="relative pb-4 last:pb-0">
                   <span
                     aria-hidden
                     className="absolute -left-[1.6rem] top-1.5 size-2.5 rounded-full ring-4 ring-sheet"
-                    style={{ background: `var(--st-${e.status})` }}
+                    style={{ background: e.status ? `var(--st-${e.status})` : "var(--tape)" }}
                   />
-                  <span className="text-ink">{t.status[e.status]}</span>
+                  <span className="text-ink">
+                    {e.status ? t.status[e.status] : format(t.detail.edited, { agent: e.actor ?? "" })}
+                  </span>
+                  {e.status && e.actor && (
+                    <span className="ml-2 text-sm text-ink-2">{format(t.detail.by, { agent: e.actor })}</span>
+                  )}
                   <span className="tnum ml-3 text-sm text-ink-3">{formatDay(toIsoDay(new Date(e.at)), locale, "long")}</span>
                 </li>
               ))}

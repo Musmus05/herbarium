@@ -6,11 +6,13 @@ export async function GET() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return new Response(null, { status: 401 });
 
-  const [profile, applications, cvs, events] = await Promise.all([
+  const [profile, applications, cvs, events, keys, activity] = await Promise.all([
     supabase.from("profiles").select("*").maybeSingle(),
     supabase.from("applications").select("*").order("number"),
     supabase.from("cvs").select("*").order("created_at"),
     supabase.from("status_events").select("*").order("at"),
+    supabase.from("api_tokens").select("id, name, prefix, scope, expires_at, last_used_at, created_at").order("created_at"),
+    supabase.from("agent_activity").select("*").order("at"),
   ]);
 
   const body = {
@@ -20,6 +22,8 @@ export async function GET() {
     applications: applications.data ?? [],
     cvs: cvs.data ?? [],
     status_events: events.data ?? [],
+    agent_keys: keys.data ?? [],
+    agent_activity: activity.data ?? [],
   };
 
   return new Response(JSON.stringify(body, null, 2), {
