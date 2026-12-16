@@ -38,21 +38,47 @@ export async function saveProfile(_prev: ProfileState, form: FormData): Promise<
 }
 
 /** Records the uploaded photo's storage path (the upload itself runs in the browser). */
-export async function setAvatar(path: string | null) {
+export async function setAvatar(path: string | null): Promise<{ ok: boolean }> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return;
-  if (path && !path.startsWith(`${auth.user.id}/`)) return;
-  await supabase.from("profiles").upsert({ id: auth.user.id, avatar_path: path, updated_at: new Date().toISOString() });
+  if (!auth.user) return { ok: false };
+  if (path && !path.startsWith(`${auth.user.id}/`)) return { ok: false };
+  const { error } = await supabase
+    .from("profiles")
+    .upsert({ id: auth.user.id, avatar_path: path, updated_at: new Date().toISOString() });
+  if (error) return { ok: false };
   revalidatePath("/app", "layout");
+  return { ok: true };
 }
 
 const FILE_BUCKETS = ["cvs", "avatars"] as const;
 
+type Bucket = ReturnType<Awaited<ReturnType<typeof createClient>>["storage"]["from"]>;
+
+/** Every file under a folder, subfolders included (folders are listed with a null id). */
+async function listFiles(bucket: Bucket, folder: string, depth = 0): Promise<string[] | null> {
+  if (depth > 10) return null;
+  const files: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await bucket.list(folder, { limit: 1000, offset });
+    if (error) return null;
+    for (const entry of data) {
+      const path = `${folder}/${entry.name}`;
+      if (entry.id) files.push(path);
+      else {
+        const nested = await listFiles(bucket, path, depth + 1);
+        if (!nested) return null;
+        files.push(...nested);
+      }
+    }
+    if (data.length < 1000) return files;
+  }
+}
+
 /**
  * Deletes the signed-in account on the server: every file in the user's
- * folders first, in batches until none remain, then the account itself
- * (the database refuses while files remain), then the session cookies.
+ * folders first (subfolders included), then the account itself (the
+ * database refuses while files remain), then the session cookies.
  */
 export async function deleteAccount(confirmation: string): Promise<{ error: true } | undefined> {
   if (!["SUPPRIMER", "DELETE"].includes(confirmation)) return { error: true };
@@ -61,14 +87,13 @@ export async function deleteAccount(confirmation: string): Promise<{ error: true
   if (!auth.user) return { error: true };
   const folder = auth.user.id;
 
-  for (const bucket of FILE_BUCKETS) {
-    // Listing returns at most 100 entries; remove and list again until empty.
-    for (let round = 0; round < 1000; round++) {
-      const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 100 });
+  for (const name of FILE_BUCKETS) {
+    const bucket = supabase.storage.from(name);
+    const files = await listFiles(bucket, folder);
+    if (!files) return { error: true };
+    for (let i = 0; i < files.length; i += 100) {
+      const { error } = await bucket.remove(files.slice(i, i + 100));
       if (error) return { error: true };
-      if (!data.length) break;
-      const { error: removeError } = await supabase.storage.from(bucket).remove(data.map((f) => `${folder}/${f.name}`));
-      if (removeError) return { error: true };
     }
   }
 

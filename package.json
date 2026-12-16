@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/types.ts",
     "demo": "node scripts/prepare-demo.mjs",
+    "demo:audio": "node scripts/demo-sound.mjs",
     "demo:reset": "docker exec supabase_db_herbarium psql -U postgres -c \"select public.reset_demo(); select public.reset_demo_agents();\""
   },
   "dependencies": {

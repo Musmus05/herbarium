@@ -122,7 +122,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                     </td>
                     <td className="py-3 pr-4 align-top text-ink-2">{t.type[a.type]}</td>
                     <td className="relative z-10 py-2 pr-4 align-top">
-                      <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} />
+                      <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} failed={t.applications.changeFailed} />
                     </td>
                     <td className="max-w-40 truncate py-3 pr-4 align-top text-ink-2">{a.cv_id ? cvLabel.get(a.cv_id) : "–"}</td>
                     <td className="tnum py-3 pr-4 align-top text-ink-2">{formatDay(a.applied_on, locale) ?? "–"}</td>
@@ -130,8 +130,14 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                       {due === null ? (
                         <span className="text-ink-3">–</span>
                       ) : (
-                        <span className={due < 0 ? "font-semibold text-danger" : due <= 2 ? "font-semibold text-tape" : "text-ink-2"}>
+                        <span className={due < 0 ? "font-semibold text-danger" : due <= 2 ? "font-semibold text-tape-ink" : "text-ink-2"}>
                           {formatDay(a.follow_up_on, locale)}
+                          {/* Not by colour alone: say it too. */}
+                          {due < 0 ? (
+                            <span className="sr-only"> ({t.overview.overdue})</span>
+                          ) : due <= 2 ? (
+                            <span className="sr-only"> ({t.applications.dueSoon})</span>
+                          ) : null}
                         </span>
                       )}
                     </td>

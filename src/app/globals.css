@@ -30,6 +30,7 @@
   --action: #24503a;
   --action-hover: #1b3f2d;
   --tape: #9a6a14;           /* label tape: focus and selection */
+  --tape-ink: #845a10;       /* tape as small text: 4.5:1 on every ground */
 
   /* Status, as the stages of a specimen */
   --st-to_apply: #77775a;
@@ -63,6 +64,7 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-tape: var(--tape);
+  --color-tape-ink: var(--tape-ink);
   --color-danger: var(--danger);
 
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;

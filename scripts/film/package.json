@@ -1,0 +1,26 @@
+{
+  "name": "herbarium-film",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "latest",
+    "@fontsource-variable/source-serif-4": "latest",
+    "@remotion/cli": "4.0.550",
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "lucide-react": "1.66.0",
+    "playwright-core": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "check": "tsc --noEmit",
+    "render": "remotion render HerbariumFR ../../docs/demo/herbarium-demo.mp4 && remotion render HerbariumEN ../../docs/demo/herbarium-demo-en.mp4",
+    "capture": "tailwindcss -i capture.css -o out/app.css && node capture.mjs"
+  }
+}

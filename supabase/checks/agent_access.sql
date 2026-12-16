@@ -45,10 +45,24 @@ begin
   -- whoami / list
   res := public.agent_call(w, 'whoami');
   assert res ->> 'agent' = 'Claude' and res ->> 'scope' = 'write', 'whoami: ' || res;
-  res := public.agent_call(r, 'list_applications');
-  assert jsonb_array_length(res) = (select n from expected), 'list count ' || jsonb_array_length(res);
-  assert not exists (select 1 from jsonb_array_elements(res) e where e ->> 'company' = 'Stranger Inc'), 'leak in list';
-  assert not (res -> 0 ? 'user_id'), 'user_id exposed';
+  res := public.agent_call(r, 'list_applications', '{"limit":200}');
+  assert (res ->> 'total')::int = (select n from expected), 'list total ' || res;
+  assert jsonb_array_length(res -> 'applications') = (select n from expected), 'list count ' || res;
+  assert not exists (select 1 from jsonb_array_elements(res -> 'applications') e where e ->> 'company' = 'Stranger Inc'), 'leak in list';
+  assert not (res -> 'applications' -> 0 ? 'user_id') and not (res -> 'applications' -> 0 ? 'notes'), 'list exposes too much';
+  -- Paging and filters run in the database.
+  res := public.agent_call(r, 'list_applications', '{"limit":5}');
+  assert jsonb_array_length(res -> 'applications') = 5 and (res ->> 'next_offset')::int = 5, 'page: ' || res;
+  res := public.agent_call(r, 'list_applications', '{"limit":5,"offset":5}');
+  assert (res -> 'applications' -> 0 ->> 'number')::int = (select last - 5 from expected), 'offset: ' || res;
+  res := public.agent_call(r, 'list_applications', '{"status":["offer"]}');
+  assert not exists (select 1 from jsonb_array_elements(res -> 'applications') e where e ->> 'status' <> 'offer'), 'status filter: ' || res;
+  res := public.agent_call(r, 'list_applications', '{"search":"100%_"}');
+  assert (res ->> 'total')::int = 0, 'search wildcards: ' || res;
+  res := public.agent_call(r, 'list_follow_ups');
+  assert res ? 'today' and jsonb_typeof(res -> 'due') = 'array', 'follow ups: ' || res;
+  res := public.agent_call(r, 'stats_rows');
+  assert jsonb_array_length(res) = (select n from expected) and not (res -> 0 ? 'notes'), 'stats rows: ' || res;
 
   -- Bad keys
   begin
@@ -91,63 +105,52 @@ begin
   assert res ->> 'status' = 'interview' and res ->> 'answered_on' is not null, 'status: ' || res;
   res := public.agent_call(r, 'get_application', jsonb_build_object('id', new_id));
   assert res -> 'history' -> -1 ->> 'by' = 'Claude', 'history actor: ' || res;
+  res := public.agent_call(r, 'get_application', jsonb_build_object('number', (select last + 1 from expected)));
+  assert (res ->> 'id')::uuid = new_id, 'by number: ' || res;
 
   -- Bad values are refused by the database
-  begin
-    perform public.agent_call(w, 'set_status', jsonb_build_object('id', new_id, 'status', 'hired'));
-    raise exception 'FAIL: bad status accepted';
-  exception when invalid_text_representation then null;
-  end;
+  res := public.agent_call(w, 'set_status', jsonb_build_object('id', new_id, 'status', 'hired'));
+  assert res ->> 'sqlstate' = '22P02', 'bad status accepted: ' || res;
 
   -- Someone else's application and CV are invisible
   reset role;
   select id into stranger from public.applications where company = 'Stranger Inc';
   set local role anon;
-  begin
-    perform public.agent_call(w, 'get_application', jsonb_build_object('id', stranger));
-    raise exception 'FAIL: read a stranger application';
-  exception when others then
-    assert sqlerrm = 'not_found', 'stranger get: ' || sqlerrm;
-  end;
-  begin
-    perform public.agent_call(w, 'set_status', jsonb_build_object('id', stranger, 'status', 'offer'));
-    raise exception 'FAIL: moved a stranger application';
-  exception when others then
-    assert sqlerrm = 'not_found', 'stranger set: ' || sqlerrm;
-  end;
-  begin
-    perform public.agent_call(w, 'update_application',
+  res := public.agent_call(w, 'get_application', jsonb_build_object('id', stranger));
+  assert res ->> 'agent_error' = 'not_found', 'read a stranger application: ' || res;
+  res := public.agent_call(w, 'set_status', jsonb_build_object('id', stranger, 'status', 'offer'));
+  assert res ->> 'agent_error' = 'not_found', 'moved a stranger application: ' || res;
+  res := public.agent_call(w, 'update_application',
       jsonb_build_object('id', new_id, 'fields', '{"cv_id":"44444444-4444-4444-8444-444444444444"}'::jsonb));
-    raise exception 'FAIL: foreign cv accepted';
-  exception when others then
-    assert sqlerrm = 'invalid_cv', 'cv: ' || sqlerrm;
-  end;
+  assert res ->> 'agent_error' = 'invalid_cv', 'foreign cv accepted: ' || res;
 
   -- An edit must change something, and links must be web links
-  begin
-    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"user_id":"x"}'::jsonb));
-    raise exception 'FAIL: empty update accepted';
-  exception when others then
-    assert sqlerrm = 'empty_update', 'empty: ' || sqlerrm;
-  end;
-  begin
-    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"url":"javascript:alert(1)"}'::jsonb));
-    raise exception 'FAIL: non-web link accepted';
-  exception when check_violation then null;
-  end;
-  begin
-    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', jsonb_build_object('notes', repeat('x', 5001))));
-    raise exception 'FAIL: notes over 5000 accepted';
-  exception when check_violation then null;
-  end;
+  res := public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"user_id":"x"}'::jsonb));
+  assert res ->> 'agent_error' = 'empty_update', 'empty update accepted: ' || res;
+  res := public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"url":"javascript:alert(1)"}'::jsonb));
+  assert res ->> 'sqlstate' = '23514', 'non-web link accepted: ' || res;
+  res := public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', jsonb_build_object('notes', repeat('x', 5001))));
+  assert res ->> 'sqlstate' = '23514', 'notes over 5000 accepted: ' || res;
 
   -- No deletion tool
-  begin
-    perform public.agent_call(w, 'delete_application', jsonb_build_object('id', new_id));
-    raise exception 'FAIL: delete tool exists';
-  exception when others then
-    assert sqlerrm = 'unknown_tool', 'delete: ' || sqlerrm;
-  end;
+  res := public.agent_call(w, 'delete_application', jsonb_build_object('id', new_id));
+  assert res ->> 'agent_error' = 'unknown_tool', 'delete tool exists: ' || res;
+
+  -- An answer cannot come before the date sent.
+  res := public.agent_call(w, 'update_application',
+    jsonb_build_object('id', new_id, 'fields', '{"applied_on":"2026-12-10","answered_on":"2026-12-01"}'::jsonb));
+  assert res ->> 'sqlstate' = '23514', 'answer before sent: ' || res;
+
+  -- A draft that goes out is dated that day, with its follow-up.
+  res := public.agent_call(w, 'create_application', '{"fields":{"company":"Draft Co","role":"Later","status":"to_apply"}}');
+  assert res ->> 'applied_on' is null, 'draft dated: ' || res;
+  res := public.agent_call(w, 'set_status', jsonb_build_object('id', res ->> 'id', 'status', 'applied'));
+  assert (res ->> 'applied_on')::date = public.app_today()
+     and (res ->> 'follow_up_on')::date = public.app_today() + 10, 'draft sent: ' || res;
+
+  -- Created as answered: the answer is dated too.
+  res := public.agent_call(w, 'create_application', '{"fields":{"company":"Quick No","role":"Intern","status":"rejected"}}');
+  assert (res ->> 'answered_on')::date = public.app_today(), 'answered on insert: ' || res;
 
   res := public.agent_call(r, 'list_cvs');
   assert jsonb_array_length(res) = 3, 'cvs: ' || res;
@@ -160,9 +163,9 @@ reset role;
 -- Journal: three writes, signed by the key's name.
 do $$
 begin
-  assert (select count(*) from public.agent_activity where agent = 'Claude') = 4,
+  assert (select count(*) from public.agent_activity where agent = 'Claude') = 7,
     'journal count ' || (select count(*) from public.agent_activity);
-  assert (select count(*) from public.status_events where actor = 'Claude') = 2, 'actor on status events';
+  assert (select count(*) from public.status_events where actor = 'Claude') = 5, 'actor on status events';
   -- Changes made by the person keep a null actor. (Here every call shares one
   -- transaction, so clear the agent name agent_call set for it.)
   perform set_config('herbarium.actor', '', true);
@@ -170,6 +173,23 @@ begin
   assert (select actor from public.status_events where status = 'offer'
           and application_id = (select id from public.applications where company = 'Agent Labs')) is null,
     'human change got an actor';
+end;
+$$;
+
+-- Failed calls count toward the limit too.
+update public.api_tokens set window_started_at = now(), window_count = 0 where name = 'Reader';
+set local role anon;
+do $$
+declare res jsonb;
+begin
+  res := public.agent_call('hbm_readreadreadreadreadread', 'get_application', '{"id":"00000000-0000-4000-8000-000000000000"}');
+  assert res ->> 'agent_error' = 'not_found', 'missing: ' || res;
+end;
+$$;
+reset role;
+do $$
+begin
+  assert (select window_count from public.api_tokens where name = 'Reader') = 1, 'failed call not counted';
 end;
 $$;
 

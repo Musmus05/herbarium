@@ -3,7 +3,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { getApplications, getCvs } from "@/lib/data";
 import { format } from "@/lib/i18n/dictionaries";
 import { breakdown, pct } from "@/lib/stats";
-import { formatDay, toIsoDay } from "@/lib/dates";
+import { dayOf, formatDay } from "@/lib/dates";
 import { PageHeader } from "@/components/ui";
 import { SpecimenPlate } from "@/components/specimen-plate";
 import { CvUpload } from "./cv-upload";
@@ -48,7 +48,7 @@ export default async function CvsPage() {
                         <h3 className="font-serif text-lg font-semibold">{cv.label}</h3>
                         <span className="text-sm text-ink-3">
                           {t.cvs.languages[cv.language as "fr" | "en" | "other"]} ·{" "}
-                          {formatDay(toIsoDay(new Date(cv.created_at)), locale, "long")}
+                          {formatDay(dayOf(cv.created_at), locale, "long")}
                         </span>
                       </div>
                       {cv.notes && <p className="mt-1 max-w-[60ch] text-ink-2">{cv.notes}</p>}
@@ -65,7 +65,7 @@ export default async function CvsPage() {
                     <CvActions
                       id={cv.id}
                       filePath={cv.file_path}
-                      labels={{ download: t.cvs.download, noFile: t.cvs.noFile, delete: t.cvs.delete, confirm: t.cvs.deleteConfirm }}
+                      labels={{ download: t.cvs.download, noFile: t.cvs.noFile, delete: t.cvs.delete, confirm: t.cvs.deleteConfirm, failed: t.cvs.errors.delete }}
                     />
                   </li>
                 );

@@ -53,6 +53,6 @@ supabase/.temp
 .claude/settings.local.json
 **/.impeccable/questions/
 
-# Raw Recordly export and project (prepared copies live in public/demo)
-docs/demo/herbarium-demo.mp4
+# Local video masters (web exports live in public/demo)
+docs/demo/herbarium-demo*.mp4
 docs/demo/*.recordly

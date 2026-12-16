@@ -48,16 +48,20 @@ export function IdentityForm({
       const path = `${userId}/${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type });
       if (error) return setPhotoError(t.errors.generic);
+      // Record the new photo before removing the old one.
+      if (!(await setAvatar(path)).ok) {
+        await supabase.storage.from("avatars").remove([path]);
+        return setPhotoError(t.errors.generic);
+      }
       if (avatarPath) await supabase.storage.from("avatars").remove([avatarPath]);
-      await setAvatar(path);
       router.refresh();
     });
   }
 
   function removePhoto() {
     startUpload(async () => {
+      if (!(await setAvatar(null)).ok) return setPhotoError(t.errors.generic);
       if (avatarPath) await createClient().storage.from("avatars").remove([avatarPath]);
-      await setAvatar(null);
       router.refresh();
     });
   }

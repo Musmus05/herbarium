@@ -56,8 +56,13 @@ export function CvUpload({ t }: { t: Dictionary["cvs"] }) {
       file_name: hasFile ? file.name : null,
       file_size: hasFile ? file.size : null,
     });
+    if (dbErr) {
+      // Don't leave a file without its record.
+      if (filePath) await supabase.storage.from("cvs").remove([filePath]);
+      setPending(false);
+      return setError(t.errors.generic);
+    }
     setPending(false);
-    if (dbErr) return setError(t.errors.generic);
     formRef.current?.reset();
     router.refresh();
   }

@@ -6,7 +6,7 @@ import { generateToken } from "@/lib/agents/tokens";
 import { createClient } from "@/lib/supabase/server";
 
 export type CreateKeyState = {
-  key?: { token: string; name: string };
+  key?: { id: string; token: string; name: string };
   error?: "generic" | "name" | "tooMany";
 };
 
@@ -30,17 +30,17 @@ export async function createAgentKey(_prev: CreateKeyState, form: FormData): Pro
   const supabase = await createClient();
   const days = EXPIRY_DAYS[parsed.data.expiry];
   const { token, hash, prefix } = generateToken();
-  const { error } = await supabase.from("api_tokens").insert({
+  const { data, error } = await supabase.from("api_tokens").insert({
     name: parsed.data.name,
     scope: parsed.data.scope,
     token_hash: hash,
     prefix,
     expires_at: days === null ? null : new Date(Date.now() + days * 86_400_000).toISOString(),
-  });
+  }).select("id").single();
   if (error) return { error: error.message.includes("too_many_tokens") ? "tooMany" : "generic" };
 
   revalidatePath("/app/profile");
-  return { key: { token, name: parsed.data.name } };
+  return { key: { id: data.id, token, name: parsed.data.name } };
 }
 
 /** Deletes a key; the agent using it loses access at once. */

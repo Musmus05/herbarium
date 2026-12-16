@@ -94,7 +94,7 @@ export default async function OverviewPage() {
                     </Link>
                     <span className="block text-sm text-ink-2 sm:ml-2 sm:inline">{a.role}</span>
                   </div>
-                  <span className={`tnum shrink-0 text-sm ${due < 0 ? "font-semibold text-danger" : due === 0 ? "font-semibold text-tape" : "text-ink-2"}`}>
+                  <span className={`tnum shrink-0 text-sm ${due < 0 ? "font-semibold text-danger" : due === 0 ? "font-semibold text-tape-ink" : "text-ink-2"}`}>
                     {due < 0
                       ? `${format(o.agoDays, { n: -due })}, ${o.overdue}`
                       : due === 0

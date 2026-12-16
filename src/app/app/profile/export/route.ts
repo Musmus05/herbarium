@@ -1,3 +1,4 @@
+import { todayIso } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE = 1000; // the API returns at most this many rows per request
@@ -49,7 +50,7 @@ export async function GET() {
     return new Response(JSON.stringify(body, null, 2), {
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "content-disposition": `attachment; filename="herbarium-${new Date().toISOString().slice(0, 10)}.json"`,
+        "content-disposition": `attachment; filename="herbarium-${todayIso()}.json"`,
         "cache-control": "private, no-store",
       },
     });

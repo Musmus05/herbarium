@@ -2,7 +2,7 @@ import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { CHANNELS, FOLLOW_UP_DAYS, STATUSES, TYPES, WAITING, type Application, type Status } from "@/lib/domain";
+import { CHANNELS, FOLLOW_UP_DAYS, STATUSES, TYPES, type Application, type Status } from "@/lib/domain";
 import { medianDelay, pipelineCounts, responseRate } from "@/lib/stats";
 import type { Database, Json } from "@/lib/supabase/types";
 
@@ -11,6 +11,8 @@ import type { Database, Json } from "@/lib/supabase/types";
 // not offered: it stays a human action in the app.
 
 type AgentApplication = Application & { cv_label: string | null };
+/** What lists return: enough to pick an application, without the long text. */
+type Summary = Pick<Application, "id" | "number" | "company" | "role" | "type" | "status" | "city" | "country" | "applied_on" | "follow_up_on"> & { cv: string | null };
 
 /** Errors raised by agent_call, rewritten for the agent reading them. */
 const ERRORS: Record<string, string> = {
@@ -43,11 +45,18 @@ export async function callAgent<T = unknown>(token: string, tool: string, args: 
     p_tool: tool,
     p_args: args as Json,
   });
-  if (error) {
-    const code = Object.keys(ERRORS).find((k) => error.message.includes(k));
+  // Key errors are raised; errors in the tool itself come back as
+  // {agent_error, sqlstate}, so the call still counts toward the limit.
+  const failure =
+    error ??
+    (data && typeof data === "object" && !Array.isArray(data) && "agent_error" in data
+      ? { message: String(data.agent_error), code: String((data as { sqlstate?: unknown }).sqlstate ?? "") }
+      : null);
+  if (failure) {
+    const code = Object.keys(ERRORS).find((k) => failure.message === k || failure.message.includes(k));
     if (code) throw new AgentError(code);
     // Constraint and type errors: the input was wrong (bad enum, too long...).
-    if (/^(22|23)/.test(error.code ?? "")) throw new AgentError("invalid_input");
+    if (/^(22|23)/.test(failure.code ?? "")) throw new AgentError("invalid_input");
     throw new Error("Herbarium could not complete the request.");
   }
   return data as T;
@@ -88,7 +97,7 @@ function json(value: unknown) {
 }
 
 /** The fields an agent needs to pick an application, without the long text. */
-function summary(a: AgentApplication) {
+function summary(a: AgentApplication): Summary {
   return {
     id: a.id,
     number: a.number,
@@ -102,10 +111,6 @@ function summary(a: AgentApplication) {
     follow_up_on: a.follow_up_on,
     cv: a.cv_label,
   };
-}
-
-function today() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function guard<A>(fn: (args: A) => Promise<ReturnType<typeof json>>) {
@@ -138,7 +143,6 @@ export function createAgentServer(token: string) {
 
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
   const write = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
-  const list = () => callAgent<AgentApplication[]>(token, "list_applications");
 
   server.registerTool(
     "whoami",
@@ -154,25 +158,19 @@ export function createAgentServer(token: string) {
     "list_applications",
     {
       title: "List applications",
-      description: "The user's applications, newest first, with optional filters. Returns summaries; use get_application for notes and history.",
+      description:
+        "The user's applications, newest first, with optional filters. Returns summaries; use get_application for notes and history. " +
+        "When next_offset is set, call again with offset = next_offset for the next page.",
       inputSchema: {
         status: z.array(z.enum(STATUSES)).optional().describe("Keep only these statuses"),
         type: z.array(z.enum(TYPES)).optional().describe("Keep only these internship types"),
         search: z.string().max(100).optional().describe("Text to find in company, role, city or country"),
         limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
+        offset: z.number().int().min(0).optional().describe("Skip this many results (paging)"),
       },
       annotations: readOnly,
     },
-    guard(async ({ status, type, search, limit }) => {
-      const q = search?.trim().toLowerCase();
-      const rows = (await list()).filter(
-        (a) =>
-          (!status?.length || status.includes(a.status)) &&
-          (!type?.length || type.includes(a.type)) &&
-          (!q || [a.company, a.role, a.city, a.country].some((v) => v?.toLowerCase().includes(q))),
-      );
-      return json({ total: rows.length, applications: rows.slice(0, limit ?? 50).map(summary) });
-    }),
+    guard(async (args) => json(await callAgent(token, "list_applications", args))),
   );
 
   server.registerTool(
@@ -187,10 +185,8 @@ export function createAgentServer(token: string) {
       annotations: readOnly,
     },
     guard(async ({ id: appId, number }) => {
-      let target = appId;
-      if (!target && number) target = (await list()).find((a) => a.number === number)?.id;
-      if (!target) throw new AgentError("not_found");
-      return json(await callAgent(token, "get_application", { id: target }));
+      if (!appId && !number) throw new AgentError("not_found");
+      return json(await callAgent(token, "get_application", appId ? { id: appId } : { number }));
     }),
   );
 
@@ -201,13 +197,7 @@ export function createAgentServer(token: string) {
       description: "Applications still waiting for an answer whose follow-up date is today or past, oldest first.",
       annotations: readOnly,
     },
-    guard(async () => {
-      const now = today();
-      const due = (await list())
-        .filter((a) => WAITING.includes(a.status) && a.follow_up_on && a.follow_up_on <= now)
-        .sort((x, y) => x.follow_up_on!.localeCompare(y.follow_up_on!));
-      return json({ today: now, due: due.map((a) => ({ ...summary(a), contact_email: a.contact_email })) });
-    }),
+    guard(async () => json(await callAgent(token, "list_follow_ups"))),
   );
 
   server.registerTool(
@@ -218,7 +208,7 @@ export function createAgentServer(token: string) {
       annotations: readOnly,
     },
     guard(async () => {
-      const apps = await list();
+      const apps = await callAgent<Application[]>(token, "stats_rows");
       const byType = Object.fromEntries(TYPES.map((t) => [t, apps.filter((a) => a.type === t).length]));
       const rate = responseRate(apps);
       return json({

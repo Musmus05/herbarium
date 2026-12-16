@@ -5,7 +5,7 @@ import { getDictionary } from "@/lib/i18n/server";
 import { getAgentActivity, getApplication, getCvs } from "@/lib/data";
 import { format } from "@/lib/i18n/dictionaries";
 import { accession, isAnswered, WAITING } from "@/lib/domain";
-import { daysBetween, daysFromToday, formatDay, toIsoDay } from "@/lib/dates";
+import { dayOf, daysBetween, daysFromToday, formatDay } from "@/lib/dates";
 import { ButtonLink, StatusMark, buttonClass } from "@/components/ui";
 import { SpecimenPlate } from "@/components/specimen-plate";
 import { SpecimenLabel } from "@/components/specimen-label";
@@ -51,9 +51,9 @@ export default async function ApplicationPage({ params }: PageProps<"/app/applic
           <h1 className="mt-1 font-serif text-[2.25rem] font-semibold leading-tight tracking-[-0.01em]">{a.company}</h1>
           <p className="mt-1 text-lg text-ink-2">{a.role}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-2">
-            <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} />
+            <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} failed={t.applications.changeFailed} />
             {waitingDays !== null && waitingDays >= 0 && <span>{format(t.detail.waiting, { n: waitingDays })}</span>}
-            {answeredIn !== null && <span>{format(t.detail.answeredIn, { n: answeredIn })}</span>}
+            {answeredIn !== null && answeredIn >= 0 && <span>{format(t.detail.answeredIn, { n: answeredIn })}</span>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -106,14 +106,14 @@ export default async function ApplicationPage({ params }: PageProps<"/app/applic
                   {e.status && e.actor && (
                     <span className="ml-2 text-sm text-ink-2">{format(t.detail.by, { agent: e.actor })}</span>
                   )}
-                  <span className="tnum ml-3 text-sm text-ink-3">{formatDay(toIsoDay(new Date(e.at)), locale, "long")}</span>
+                  <span className="tnum ml-3 text-sm text-ink-3">{formatDay(dayOf(e.at), locale, "long")}</span>
                 </li>
               ))}
             </ol>
           </section>
 
           <div className="border-t border-rule pt-6">
-            <DeleteButton id={a.id} label={t.form.delete} confirm={t.form.deleteConfirm} />
+            <DeleteButton id={a.id} label={t.form.delete} confirm={t.form.deleteConfirm} failed={t.form.deleteFailed} />
           </div>
         </div>
 
