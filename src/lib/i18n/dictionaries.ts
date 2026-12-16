@@ -43,9 +43,9 @@ const fr = {
     ],
     privacy: "Vos données restent privées : vous seul y avez accès.",
     demoTitle: "Comment ça marche",
-    demoLede: "Une minute pour voir une candidature passer de la fiche à la réponse, et ce que l'herbier en tire.",
+    demoLede: "Trente secondes : une candidature de la fiche à l'entretien, puis un agent IA qui en ajoute une pour vous.",
     demoLabel: "Démonstration vidéo d'Herbarium",
-    demoChapters: ["Accueil", "Vue d'ensemble", "Nouvelle candidature", "La fiche", "Mettre à jour", "Les CV", "L'analyse"],
+    demoChapters: ["Accueil", "Vue d'ensemble", "Nouvelle candidature", "En fleur", "Brancher un agent", "Claude au travail", "Historique signé"],
     footer: "Projet open source, code sur GitHub.",
   },
   auth: {
@@ -392,9 +392,9 @@ const en: Dictionary = {
     ],
     privacy: "Your data stays private: only you can see it.",
     demoTitle: "How it works",
-    demoLede: "One minute to watch an application go from record to answer, and what the herbarium learns from it.",
+    demoLede: "Thirty seconds: an application from record to interview, then an AI agent adding one for you.",
     demoLabel: "Herbarium video walkthrough",
-    demoChapters: ["Home", "Overview", "New application", "The record", "Updating", "CVs", "Analysis"],
+    demoChapters: ["Home", "Overview", "New application", "In bloom", "Connect an agent", "Claude at work", "Signed history"],
     footer: "Open source project, code on GitHub.",
   },
   auth: {

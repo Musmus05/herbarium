@@ -28,7 +28,7 @@ Chaque candidature devient un spécimen d'herbier : une plante peinte à l'aquar
 
 <a href="https://herbarium-eta.vercel.app/#demo"><img src="docs/demo/herbarium-demo.gif" alt="Démonstration : création d'une candidature, l'étiquette se remplit et la plante de l'aperçu se peint, puis fleurit quand le statut passe à Entretien" width="100%" /></a>
 
-La vidéo complète (1 min, avec chapitres) est sur [la page d'accueil](https://herbarium-eta.vercel.app/#demo). Elle est produite par `scripts/record-demo.mjs`, voir [docs/demo/SCENARIO.md](docs/demo/SCENARIO.md).
+La vidéo complète (30 s, avec chapitres, dont un agent IA branché par MCP) est sur [la page d'accueil](https://herbarium-eta.vercel.app/#demo). Elle est produite par `scripts/record-demo.mjs`, voir [docs/demo/SCENARIO.md](docs/demo/SCENARIO.md).
 
 ---
 

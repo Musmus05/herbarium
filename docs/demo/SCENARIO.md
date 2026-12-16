@@ -1,62 +1,33 @@
-# Vidéo de démo : scénario de tournage
+# Vidéo de démo : scénario
 
-La vidéo de la page d'accueil et du README suit ce scénario. Elle est produite automatiquement, et peut aussi être tournée à la main avec [Recordly](https://github.com/webadderallorg/Recordly).
+La vidéo de la page d'accueil et du README dure environ 30 secondes, en anglais, sans son. Elle est tournée automatiquement par `scripts/record-demo.mjs`.
 
-## Refaire la vidéo automatiquement
+## Refaire la vidéo
 
-`scripts/record-demo.mjs` joue ce scénario dans Edge sans fenêtre, sur un build de production local, avec un curseur lissé, des effets de clic et des zooms qui suivent l'action (comme le zoom automatique de Recordly) :
+Le script joue le scénario dans Edge sans fenêtre, sur un build de production local. Il ajoute un curseur lissé, des effets de clic, des zooms qui suivent l'action, des coupes en fondu à la place des chargements, des légendes et un carton de fin.
 
 ```bash
 npx supabase start
 npm run demo:reset                 # remet les 17 candidatures d'exemple
 npm run build && npx next start -p 3100
 node scripts/record-demo.mjs       # écrit docs/demo/herbarium-demo.mp4 et affiche les temps des chapitres
-npm run demo -- 19 20              # vidéo web, image d'attente, GIF du README (début 19 s, 20 s)
+npm run demo -- 5 9                # vidéo web, image d'attente, GIF du README (début 5 s, 9 s)
+npm run demo:reset                 # efface ce que la vidéo a créé
 ```
 
-Reportez les temps affichés dans `DEMO_CHAPTERS` (`src/components/demo-video.tsx`).
+Reportez les temps affichés dans `DEMO_CHAPTERS` (`src/components/demo-video.tsx`). Les noms des chapitres sont dans `landing.demoChapters` (`src/lib/i18n/dictionaries.ts`).
 
-## Tourner à la main avec Recordly
+La connexion se fait hors caméra. La clé d'agent créée à l'écran est masquée par une feuille de style ; elle n'apparaît dans aucune image et le script ne l'écrit nulle part. Elle expire au bout d'une heure, comme toutes les clés du compte de démonstration.
 
-Recordly se pilote uniquement à la souris. Le reste de ce document sert à tourner la vidéo avec lui.
-
-**Durée visée : 60 à 75 secondes, interface en anglais** (compréhensible par tous). Pas de voix : la vidéo tourne en boucle, sans son, sur l'accueil.
-
-## Préparer
-
-1. Lancez l'app **en ligne** (https://herbarium-eta.vercel.app) dans **Chrome ou Edge**, pour que les plantes se peignent en direct.
-   La démo se remet à zéro toutes les heures : tournez juste après une heure pile pour partir des 17 candidatures d'exemple.
-2. Fenêtre du navigateur en **1440 × 900** environ, zoom du navigateur à 100 %, barre de favoris masquée, aucun autre onglet visible.
-3. Déconnectez-vous avant de commencer (la vidéo part de l'accueil).
-
-## Régler Recordly
-
-- Source : **la fenêtre du navigateur** (pas l'écran entier).
-- Micro et son système : **désactivés**.
-- Zoom automatique : **activé** ; curseur lissé : **activé**.
-- Arrière-plan / cadre : sobre, couleur proche de `#e9ece2` ou `#1e3a2b`.
-
-## Tourner
-
-Bougez la souris lentement et marquez une courte pause (1 s) avant chaque clic : le zoom automatique de Recordly suit le curseur.
+## Scénario
 
 | Temps | Chapitre | Action |
 |---|---|---|
-| 0:00 | **Accueil** | Laissez la forêt se peindre (3 s). Cliquez **J'ai déjà un compte**. |
-| 0:06 | | Connectez-vous avec `demo@herbarium.test` / `demo-herbarium-2026`. |
-| 0:12 | **Vue d'ensemble** | Survolez la barre « Où en sont vos candidatures », puis les **Relances à faire** (pastille ocre du menu). |
-| 0:22 | **Nouvelle candidature** | Cliquez le ticket **Nouvelle candidature · N° 018**. Tapez `Jardin des Plantes`, puis `Stage en botanique`. Choisissez l'étiquette **Recherche**. Laissez l'aperçu se peindre à droite (2 s). |
-| 0:38 | | Changez le statut sur **Entretien** : la plante de l'aperçu fleurit. Remettez **Envoyée**, puis cliquez **Ajouter à l'herbier**. |
-| 0:46 | **La fiche** | Sur la fiche créée, laissez la plante se peindre (2 s). |
-| 0:50 | **Mettre à jour** | Dans **Candidatures**, ouvrez le menu du statut d'une ligne et passez-la à **Entretien**. |
-| 0:56 | **CV** | Cliquez **CV** : montrez le taux de réponse par version. |
-| 1:02 | **Analyse** | Revenez à **Vue d'ensemble**, faites défiler jusqu'à **Réponses par type de stage / par CV / par canal** et la phrase **À retenir**. Fin. |
-
-## Exporter
-
-- Format **MP4**, **1080p**, 30 images/s, qualité « haute » (le fichier sera recompressé ensuite).
-- Facultatif : un **GIF** de 15 à 20 s (de 0:22 à 0:46, la création d'une candidature), 960 px de large, pour le README.
-- Enregistrez le projet `.recordly` à côté, pour pouvoir retoucher.
-
-Déposez les fichiers dans `docs/demo/` (`herbarium-demo.mp4`, et `herbarium-demo.gif` si vous l'avez fait).
-Si l'enchaînement s'écarte du tableau, notez les vrais temps de début de chaque chapitre : ils servent aux chapitres cliquables de l'accueil (`DEMO_CHAPTERS` dans `src/components/demo-video.tsx`).
+| 0:00 | **Accueil** | La page d'accueil se peint, léger zoom arrière. |
+| 0:03 | **Vue d'ensemble** | Zoom sur la barre « Where your applications stand ». |
+| 0:05 | **Nouvelle candidature** | Ticket **New application**. Saisie de `Jardin des Plantes`, `Botany internship`, étiquette **Research**. L'aperçu se peint. Légende « Every application gets its own record ». |
+| 0:09 | **En fleur** | Statut **Interview** : la plante fleurit. **Add to herbarium**, puis la fiche créée. |
+| 0:15 | **Brancher un agent** | Profil, section **Agents** : clé « Claude », accès lecture et écriture. Légende « New: connect an AI agent (MCP) ». |
+| 0:18 | **Claude au travail** | Un vrai client MCP appelle `create_application` (Kew Gardens, Londres), puis `set_status` (entretien). Le journal d'activité se remplit. Légendes « Claude adds an application », « …and moves it to interview ». |
+| 0:22 | **Historique signé** | La fiche Kew Gardens : zoom sur l'historique signé « by Claude ». |
+| 0:29 | | Carton de fin : « Herbarium », « Track every application. Let your agents help. » |
