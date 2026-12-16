@@ -57,7 +57,7 @@ export default async function ApplicationPage({ params }: PageProps<"/app/applic
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {a.url && (
+          {a.url && /^https?:\/\//i.test(a.url) && (
             <a href={a.url} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
               <ExternalLink className="size-4" aria-hidden /> {t.detail.open}
             </a>

@@ -43,9 +43,12 @@ export async function createAgentKey(_prev: CreateKeyState, form: FormData): Pro
   return { key: { token, name: parsed.data.name } };
 }
 
-export async function revokeAgentKey(id: string) {
-  if (!z.string().uuid().safeParse(id).success) return;
+/** Deletes a key; the agent using it loses access at once. */
+export async function revokeAgentKey(id: string): Promise<{ ok: boolean }> {
+  if (!z.string().uuid().safeParse(id).success) return { ok: false };
   const supabase = await createClient();
-  await supabase.from("api_tokens").delete().eq("id", id);
+  const { data, error } = await supabase.from("api_tokens").delete().eq("id", id).select("id");
+  if (error || !data?.length) return { ok: false };
   revalidatePath("/app/profile");
+  return { ok: true };
 }

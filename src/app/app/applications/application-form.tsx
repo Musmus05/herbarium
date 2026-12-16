@@ -41,13 +41,15 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
   );
   const [followUpTouched, setFollowUpTouched] = useState(Boolean(a?.follow_up_on));
   const activeCvs = cvs.filter((cv) => !cv.archived || cv.id === a?.cv_id);
+  // A new application suggests the latest CV; an existing one keeps its own (or none).
+  const initialCv = a ? (a.cv_id ?? "") : (activeCvs[0]?.id ?? "");
   const [draft, setDraft] = useState<Draft>({
     company: a?.company ?? "",
     role: a?.role ?? "",
     type: a?.type ?? "other",
     status: a?.status ?? "applied",
     applied: initialApplied,
-    cv: a?.cv_id ?? activeCvs[0]?.id ?? "",
+    cv: initialCv,
     city: a?.city ?? "",
     country: a?.country ?? "",
   });
@@ -127,7 +129,7 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
               />
             </Field>
             <Field label={f.cv} htmlFor="cv_id">
-              <select id="cv_id" name="cv_id" defaultValue={a?.cv_id ?? activeCvs[0]?.id ?? ""} className={fieldClass}>
+              <select id="cv_id" name="cv_id" defaultValue={initialCv} className={fieldClass}>
                 <option value="">{f.noCv}</option>
                 {activeCvs.map((cv) => (
                   <option key={cv.id} value={cv.id}>

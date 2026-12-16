@@ -10,6 +10,8 @@ values ('00000000-0000-0000-0000-000000000000', '33333333-3333-4333-8333-3333333
         'authenticated', 'authenticated', 'stranger@herbarium.test', '', now(), now());
 insert into public.applications (user_id, company, role)
 values ('33333333-3333-4333-8333-333333333333', 'Stranger Inc', 'Secret internship');
+insert into public.cvs (id, user_id, label)
+values ('44444444-4444-4444-8444-444444444444', '33333333-3333-4333-8333-333333333333', 'Stranger CV');
 
 insert into public.api_tokens (user_id, name, token_hash, prefix, scope) values
   ('11111111-1111-4111-8111-111111111111', 'Claude',
@@ -119,6 +121,24 @@ begin
     raise exception 'FAIL: foreign cv accepted';
   exception when others then
     assert sqlerrm = 'invalid_cv', 'cv: ' || sqlerrm;
+  end;
+
+  -- An edit must change something, and links must be web links
+  begin
+    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"user_id":"x"}'::jsonb));
+    raise exception 'FAIL: empty update accepted';
+  exception when others then
+    assert sqlerrm = 'empty_update', 'empty: ' || sqlerrm;
+  end;
+  begin
+    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"url":"javascript:alert(1)"}'::jsonb));
+    raise exception 'FAIL: non-web link accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', jsonb_build_object('notes', repeat('x', 5001))));
+    raise exception 'FAIL: notes over 5000 accepted';
+  exception when check_violation then null;
   end;
 
   -- No deletion tool

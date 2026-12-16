@@ -20,6 +20,7 @@ const ERRORS: Record<string, string> = {
   rate_limited: "Too many calls with this key (60 per minute). Wait a minute and try again.",
   not_found: "No application with this id belongs to the user.",
   invalid_cv: "No CV with this id belongs to the user. Call list_cvs to see them.",
+  empty_update: "Pass at least one field to change besides id.",
 };
 
 export class AgentError extends Error {
@@ -65,7 +66,7 @@ const applicationFields = {
   channel: z.enum(CHANNELS).optional().describe("How the user applied"),
   city: nullable(z.string().trim().max(80)),
   country: nullable(z.string().trim().max(80)),
-  url: nullable(z.string().trim().url().max(500)).describe("Link to the offer"),
+  url: nullable(z.string().trim().max(500).regex(/^https?:\/\/\S+$/i, "Use an http(s) link")).describe("Link to the offer"),
   cv_id: nullable(z.string().uuid()).describe("CV sent with it, from list_cvs"),
   applied_on: nullable(day).describe("Date the application was sent"),
   follow_up_on: nullable(day).describe(`Date to follow up. Usually ${FOLLOW_UP_DAYS} days after applied_on.`),
@@ -264,9 +265,10 @@ export function createAgentServer(token: string) {
       },
       annotations: { ...write, idempotentHint: true },
     },
-    guard(async ({ id: appId, ...fields }) =>
-      json(await callAgent(token, "update_application", { id: appId, fields })),
-    ),
+    guard(async ({ id: appId, ...fields }) => {
+      if (!Object.values(fields).some((v) => v !== undefined)) throw new AgentError("empty_update");
+      return json(await callAgent(token, "update_application", { id: appId, fields }));
+    }),
   );
 
   server.registerTool(

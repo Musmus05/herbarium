@@ -337,6 +337,7 @@ const fr = {
       generic: "La clé n'a pas pu être créée. Réessayez.",
       name: "Donnez un nom à la clé (40 caractères maximum).",
       tooMany: "Dix clés au maximum : révoquez-en une d'abord.",
+      revoke: "La clé n'a pas pu être révoquée : elle fonctionne encore. Réessayez.",
     },
   },
   common: {
@@ -685,6 +686,7 @@ const en: Dictionary = {
       generic: "The key could not be created. Try again.",
       name: "Give the key a name (40 characters max).",
       tooMany: "Ten keys at most: revoke one first.",
+      revoke: "The key could not be revoked and still works. Try again.",
     },
   },
   common: {

@@ -100,6 +100,7 @@ export function AgentsSection({
 }) {
   const [state, action, pending] = useActionState<CreateKeyState, FormData>(createAgentKey, {});
   const [revoking, startRevoke] = useTransition();
+  const [revokeFailed, setRevokeFailed] = useState(false);
   const url = `${origin}/api/mcp`;
   const [now] = useState(() => Date.now());
 
@@ -215,6 +216,11 @@ export function AgentsSection({
 
       <div className="grid gap-3">
         <h3 className="font-semibold">{t.keys}</h3>
+        {revokeFailed && (
+          <p role="alert" className="text-sm text-danger">
+            {t.errors.revoke}
+          </p>
+        )}
         {keys.length === 0 ? (
           <p className="text-sm text-ink-3">{t.noKeys}</p>
         ) : (
@@ -248,7 +254,7 @@ export function AgentsSection({
                     disabled={revoking}
                     onClick={() => {
                       if (window.confirm(format(t.revokeConfirm, { name: k.name }))) {
-                        startRevoke(() => revokeAgentKey(k.id));
+                        startRevoke(async () => setRevokeFailed(!(await revokeAgentKey(k.id)).ok));
                       }
                     }}
                   >
