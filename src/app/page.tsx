@@ -96,7 +96,13 @@ export default async function Home() {
             </h2>
             <p className="mt-3 max-w-[56ch] text-lg text-ink-2">{t.landing.demoLede}</p>
             <div className="mt-8">
-              <DemoVideo chapters={t.landing.demoChapters} label={t.landing.demoLabel} />
+              <DemoVideo
+                key={locale}
+                locale={locale}
+                chapters={t.landing.demoChapters}
+                label={t.landing.demoLabel}
+                controls={t.landing.demoControls}
+              />
             </div>
           </div>
         </section>

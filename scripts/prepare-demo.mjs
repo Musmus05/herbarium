@@ -1,33 +1,37 @@
-// Turns the Recordly export into web-ready files.
-//   in:  docs/demo/herbarium-demo.mp4   (Recordly export, see docs/demo/SCENARIO.md)
-//   out: public/demo/herbarium-demo.mp4          H.264, 1280 px, no audio, fast start
-//        public/demo/herbarium-demo-poster.webp  first-frame poster for the landing page
-//        docs/demo/herbarium-demo.gif            short loop for the README (0:22 to 0:46)
-// Usage: node scripts/prepare-demo.mjs [gifStartSeconds] [gifDurationSeconds]
+// Encode both language versions for the landing page and a short French loop for GitHub.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import ffmpeg from "ffmpeg-static";
 
-const input = "docs/demo/herbarium-demo.mp4";
-if (!existsSync(input)) {
-  console.error(`Missing ${input}: export the Recordly video there first.`);
-  process.exit(1);
+const names = ["herbarium-demo", "herbarium-demo-en"];
+const master = (name) => "docs/demo/" + name + ".mp4";
+for (const name of names) {
+  if (!existsSync(master(name))) throw new Error("Missing " + master(name) + ". Run node scripts/record-demo.mjs first.");
 }
 mkdirSync("public/demo", { recursive: true });
 
-const run = (args) => execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" });
-const size = (file) => `${(statSync(file).size / 1024 / 1024).toFixed(1)} MB`;
+function encode(input, args, output) {
+  execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-an", ...args, output], { stdio: "inherit" });
+  console.log(output, (statSync(output).size / 1024 / 1024).toFixed(2), "MB");
+}
 
-run(["-i", input, "-an", "-vf", "scale=1280:-2:flags=lanczos,fps=30", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "public/demo/herbarium-demo.mp4"]);
-console.log("video", size("public/demo/herbarium-demo.mp4"));
+for (const name of names) {
+  const web = "public/demo/" + name;
+  encode(master(name), [
+    "-vf", "scale=1280:-2:flags=lanczos", "-c:v", "libx264", "-preset", "slow",
+    "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    "-force_key_frames", "0,3,7,12,17,21,26,31,35,40",
+  ], web + ".mp4");
+  encode(master(name), [
+    "-ss", "1.5", "-frames:v", "1", "-vf", "scale=1280:-2:flags=lanczos", "-c:v", "libwebp", "-quality", "90",
+  ], web + "-poster.webp");
+}
 
-run(["-ss", "1", "-i", input, "-frames:v", "1", "-vf", "scale=1280:-2", "-c:v", "libwebp", "-quality", "82", "public/demo/herbarium-demo-poster.webp"]);
-console.log("poster", size("public/demo/herbarium-demo-poster.webp"));
+const [start = "26.4", duration = "4.2"] = process.argv.slice(2);
+encode(master(names[0]), [
+  "-vf", "trim=start=" + start + ":duration=" + duration + ",setpts=PTS-STARTPTS,fps=12,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=192[p];[b][p]paletteuse=dither=sierra2_4a",
+  "-loop", "0",
+], "docs/demo/herbarium-demo.gif");
 
-const [start = "22", duration = "20"] = process.argv.slice(2);
-run([
-  "-ss", start, "-t", duration, "-i", input,
-  "-vf", "fps=10,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=sierra2_4a",
-  "docs/demo/herbarium-demo.gif",
-]);
-console.log("gif", size("docs/demo/herbarium-demo.gif"));
+// Keep GIF timing arguments independent from the full-length audio mix.
+await import("./demo-sound.mjs");

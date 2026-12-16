@@ -54,6 +54,7 @@ export function AppNav({
     <nav aria-label="Navigation" className="flex items-center gap-1 lg:mt-9 lg:block">
       <Link
         href="/app/applications/new"
+        aria-label={newLabel}
         aria-current={creating ? "page" : undefined}
         onClick={() => setClicked(null)}
         className="rail-ticket group inline-flex h-9 items-center gap-2 whitespace-nowrap bg-sheet-raised px-3 text-sm font-semibold text-ink transition-[transform,background-color] duration-150 hover:bg-white lg:mr-5 lg:flex lg:h-12 lg:justify-between lg:px-4 lg:hover:-translate-y-px"

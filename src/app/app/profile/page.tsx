@@ -7,10 +7,10 @@ import { PageHeader } from "@/components/ui";
 import { IdentityForm } from "./identity-form";
 import { SecurityForms } from "./security-forms";
 import { DataSection } from "./data-section";
+import { DEMO_USER_ID } from "@/lib/domain";
 import { AgentsSection } from "./agents-section";
 
 // The shared demo account (see the demo_account migration).
-const DEMO_USER_ID = "11111111-1111-4111-8111-111111111111";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();

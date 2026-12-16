@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, Copy, KeyRound } from "lucide-react";
 import { Button, Field, fieldClass } from "@/components/ui";
@@ -100,10 +100,24 @@ export function AgentsSection({
 }) {
   const [state, action, pending] = useActionState<CreateKeyState, FormData>(createAgentKey, {});
   const [revoking, startRevoke] = useTransition();
+  const [revokeFailed, setRevokeFailed] = useState(false);
   const url = `${origin}/api/mcp`;
-  const [now] = useState(() => Date.now());
+  // Re-read the clock every minute and on return to the tab, so a key that
+  // expires while the page is open shows as expired.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 
-  const created = state.key;
+  // The new key stays on screen until hidden or revoked.
+  const [hidden, setHidden] = useState<string | null>(null);
+  const created = state.key && state.key.id !== hidden ? state.key : undefined;
   const claudeCode = created
     ? `claude mcp add --transport http herbarium ${url} \\\n  --header "Authorization: Bearer ${created.token}"`
     : "";
@@ -210,11 +224,21 @@ export function AgentsSection({
             <Snippet title="Cursor, VS Code, Windsurf (mcp.json)" code={jsonConfig} t={t} />
             <p className="max-w-[62ch] text-sm text-ink-3">{t.setupOther}</p>
           </div>
+          <div>
+            <Button type="button" variant="secondary" className="h-9 px-3 text-sm" onClick={() => setHidden(created.id)}>
+              {t.hideKey}
+            </Button>
+          </div>
         </div>
       )}
 
       <div className="grid gap-3">
         <h3 className="font-semibold">{t.keys}</h3>
+        {revokeFailed && (
+          <p role="alert" className="text-sm text-danger">
+            {t.errors.revoke}
+          </p>
+        )}
         {keys.length === 0 ? (
           <p className="text-sm text-ink-3">{t.noKeys}</p>
         ) : (
@@ -248,7 +272,11 @@ export function AgentsSection({
                     disabled={revoking}
                     onClick={() => {
                       if (window.confirm(format(t.revokeConfirm, { name: k.name }))) {
-                        startRevoke(() => revokeAgentKey(k.id));
+                        startRevoke(async () => {
+                          const { ok } = await revokeAgentKey(k.id);
+                          setRevokeFailed(!ok);
+                          if (ok && state.key?.id === k.id) setHidden(k.id);
+                        });
                       }
                     }}
                   >
