@@ -24,6 +24,8 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const type = TYPES.includes(params.type as InternshipType) ? (params.type as InternshipType) : "";
   const status = STATUSES.includes(params.status as Status) ? (params.status as Status) : "";
+  // From the overview: follow-ups due within a week, most urgent first.
+  const due = params.due === "1";
   const cvLabel = new Map(cvs.map((cv) => [cv.id, cv.label]));
 
   const needle = q.toLocaleLowerCase();
@@ -31,9 +33,11 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
     (a) =>
       (!type || a.type === type) &&
       (!status || a.status === status) &&
+      (!due || (WAITING.includes(a.status) && a.follow_up_on !== null && daysFromToday(a.follow_up_on) <= 7)) &&
       (!needle || `${a.company} ${a.role}`.toLocaleLowerCase().includes(needle)),
   );
-  const filtered = Boolean(q || type || status);
+  if (due) rows.sort((x, y) => x.follow_up_on!.localeCompare(y.follow_up_on!));
+  const filtered = Boolean(q || type || status || due);
   const c = t.applications.columns;
 
   return (
@@ -48,6 +52,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
       />
 
       <form className="mt-6 grid gap-3 sm:grid-cols-[1fr_12rem_12rem_auto]" role="search">
+        {due && <input type="hidden" name="due" value="1" />}
         <label className="sr-only" htmlFor="q">
           {t.applications.search}
         </label>

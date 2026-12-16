@@ -16,6 +16,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Four stages, validated for colour-vision deficiency (see DESIGN.md). */
+/** Follow-ups shown on the overview: due within a week, at most six. */
+const FOLLOW_UP_WINDOW = 7;
+const MAX_FOLLOW_UPS = 6;
+
 const STAGES = [
   { key: "preparing", color: "#a8741a", statuses: ["to_apply"] },
   { key: "waiting", color: "#2f64a8", statuses: ["applied", "followed_up"] },
@@ -52,8 +56,10 @@ export default async function OverviewPage() {
   const followUps = apps
     .filter((a) => a.follow_up_on && WAITING.includes(a.status))
     .map((a) => ({ a, due: daysFromToday(a.follow_up_on!) }))
-    .filter(({ due }) => due <= 7)
+    .filter(({ due }) => due <= FOLLOW_UP_WINDOW)
     .sort((x, y) => x.due - y.due);
+  // The most urgent first; the rest are one click away in the list.
+  const shownFollowUps = followUps.slice(0, MAX_FOLLOW_UPS);
 
   const recent = apps
     .filter((a) => isAnswered(a.status) && a.answered_on)
@@ -86,7 +92,7 @@ export default async function OverviewPage() {
             <p className="mt-3 text-ink-3">{o.followUpsEmpty}</p>
           ) : (
             <ul className="mt-3 border-t border-rule">
-              {followUps.map(({ a, due }) => (
+              {shownFollowUps.map(({ a, due }) => (
                 <li key={a.id} className="relative flex items-baseline justify-between gap-4 border-b border-rule py-3 hover:bg-sheet-raised">
                   <div className="min-w-0">
                     <Link href={`/app/applications/${a.id}`} className="font-semibold after:absolute after:inset-0 hover:underline">
@@ -104,6 +110,11 @@ export default async function OverviewPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {followUps.length > MAX_FOLLOW_UPS && (
+            <Link href="/app/applications?due=1" className="mt-3 inline-block text-sm text-action underline underline-offset-4">
+              {format(o.followUpsAll, { n: followUps.length })}
+            </Link>
           )}
         </section>
 
