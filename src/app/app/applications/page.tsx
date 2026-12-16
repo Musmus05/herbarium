@@ -24,6 +24,8 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
   const q = typeof params.q === "string" ? params.q.trim() : "";
   const type = TYPES.includes(params.type as InternshipType) ? (params.type as InternshipType) : "";
   const status = STATUSES.includes(params.status as Status) ? (params.status as Status) : "";
+  // From the overview: follow-ups due within a week, most urgent first.
+  const due = params.due === "1";
   const cvLabel = new Map(cvs.map((cv) => [cv.id, cv.label]));
 
   const needle = q.toLocaleLowerCase();
@@ -31,9 +33,11 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
     (a) =>
       (!type || a.type === type) &&
       (!status || a.status === status) &&
+      (!due || (WAITING.includes(a.status) && a.follow_up_on !== null && daysFromToday(a.follow_up_on) <= 7)) &&
       (!needle || `${a.company} ${a.role}`.toLocaleLowerCase().includes(needle)),
   );
-  const filtered = Boolean(q || type || status);
+  if (due) rows.sort((x, y) => x.follow_up_on!.localeCompare(y.follow_up_on!));
+  const filtered = Boolean(q || type || status || due);
   const c = t.applications.columns;
 
   return (
@@ -48,6 +52,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
       />
 
       <form className="mt-6 grid gap-3 sm:grid-cols-[1fr_12rem_12rem_auto]" role="search">
+        {due && <input type="hidden" name="due" value="1" />}
         <label className="sr-only" htmlFor="q">
           {t.applications.search}
         </label>
@@ -122,7 +127,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                     </td>
                     <td className="py-3 pr-4 align-top text-ink-2">{t.type[a.type]}</td>
                     <td className="relative z-10 py-2 pr-4 align-top">
-                      <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} />
+                      <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} failed={t.applications.changeFailed} />
                     </td>
                     <td className="max-w-40 truncate py-3 pr-4 align-top text-ink-2">{a.cv_id ? cvLabel.get(a.cv_id) : "–"}</td>
                     <td className="tnum py-3 pr-4 align-top text-ink-2">{formatDay(a.applied_on, locale) ?? "–"}</td>
@@ -130,8 +135,14 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                       {due === null ? (
                         <span className="text-ink-3">–</span>
                       ) : (
-                        <span className={due < 0 ? "font-semibold text-danger" : due <= 2 ? "font-semibold text-tape" : "text-ink-2"}>
+                        <span className={due < 0 ? "font-semibold text-danger" : due <= 2 ? "font-semibold text-tape-ink" : "text-ink-2"}>
                           {formatDay(a.follow_up_on, locale)}
+                          {/* Not by colour alone: say it too. */}
+                          {due < 0 ? (
+                            <span className="sr-only"> ({t.overview.overdue})</span>
+                          ) : due <= 2 ? (
+                            <span className="sr-only"> ({t.applications.dueSoon})</span>
+                          ) : null}
                         </span>
                       )}
                     </td>

@@ -47,7 +47,7 @@ export function SecurityForms({ t, email }: { t: Dictionary["profile"]; email: s
         {t.security}
       </h2>
 
-      <form onSubmit={changeEmail} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
+      <form onSubmit={changeEmail} method="post" className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" noValidate>
         <Field label={t.email} htmlFor="email">
           <input id="email" name="email" type="email" defaultValue={email} autoComplete="email" className={fieldClass} />
         </Field>
@@ -57,7 +57,7 @@ export function SecurityForms({ t, email }: { t: Dictionary["profile"]; email: s
         <Status msg={emailMsg} />
       </form>
 
-      <form onSubmit={changePassword} className="grid gap-3" noValidate>
+      <form onSubmit={changePassword} method="post" className="grid gap-3" noValidate>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={t.newPassword} htmlFor="password">
             <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" className={fieldClass} />

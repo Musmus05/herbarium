@@ -1,5 +1,28 @@
 const DAY = 86_400_000;
 
+/**
+ * The business day: "today", follow-ups and answer dates all use this time
+ * zone, in the browser, on the server and in the database (public.app_today).
+ */
+export const APP_TIME_ZONE = "Europe/Paris";
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The business day (YYYY-MM-DD) of an instant. */
+export function dayOf(instant: Date | string) {
+  return dayFormat.format(typeof instant === "string" ? new Date(instant) : instant);
+}
+
+/** Today's business day, as YYYY-MM-DD. */
+export function todayIso() {
+  return dayOf(new Date());
+}
+
 /** Parses a YYYY-MM-DD date as a local calendar day. */
 export function parseDay(iso: string) {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -7,8 +30,7 @@ export function parseDay(iso: string) {
 }
 
 export function today() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return parseDay(todayIso());
 }
 
 export function toIsoDay(date: Date) {

@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "scripts/film/**",
     "next-env.d.ts",
     // Vendored design skill and generated types.
     ".claude/**",

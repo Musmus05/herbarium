@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { todayIso } from "./dates";
 import { createClient } from "./supabase/server";
 
 // All reads go through RLS: a user only ever receives their own rows.
@@ -52,7 +53,7 @@ export async function getProfile() {
 /** Counts shown in the navigation rail. */
 export async function getRailStats() {
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const [apps, cvs, overdue, last] = await Promise.all([
     supabase.from("applications").select("id", { count: "exact", head: true }),
     supabase.from("cvs").select("id", { count: "exact", head: true }),

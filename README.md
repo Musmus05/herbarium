@@ -24,17 +24,21 @@ Chaque candidature devient un spécimen d'herbier : une plante peinte à l'aquar
 
 ---
 
-## Voir en une minute
+## Démo en 43 secondes
 
-<a href="https://herbarium-eta.vercel.app/#demo"><img src="docs/demo/herbarium-demo.gif" alt="Démonstration : création d'une candidature, l'étiquette se remplit et la plante de l'aperçu se peint, puis fleurit quand le statut passe à Entretien" width="100%" /></a>
+**Vidéo complète avec son** · [Français (MP4)](public/demo/herbarium-demo.mp4) · [English (MP4)](public/demo/herbarium-demo-en.mp4)
 
-La vidéo complète (1 min, avec chapitres) est sur [la page d'accueil](https://herbarium-eta.vercel.app/#demo). Elle est produite par `scripts/record-demo.mjs`, voir [docs/demo/SCENARIO.md](docs/demo/SCENARIO.md).
+Suivez une candidature fictive pour un stage en cybersécurité chez Suncor à Ottawa. À 0:31, comparez les CV envoyés. À 0:35, le filtre « Entretien » fait ressortir quatre dossiers parmi les 18 candidatures.
+
+<a href="public/demo/herbarium-demo.mp4"><img src="docs/demo/herbarium-demo.gif" alt="Aperçu animé de la fiche Suncor qui fleurit au passage en entretien. Ouvrir la vidéo complète en français." width="100%" /></a>
+
+[Voir la démo sur le site](https://herbarium-eta.vercel.app/#demo) · [Scénario et production](docs/demo/SCENARIO.md)
 
 ---
 
 ## Sommaire
 
-- [Voir en une minute](#voir-en-une-minute)
+- [Démo en 43 secondes](#démo-en-43-secondes)
 - [Une plante qui pousse avec votre candidature](#une-plante-qui-pousse-avec-votre-candidature)
 - [Ce que fait Herbarium](#ce-que-fait-herbarium)
 - [Guide d'utilisation](#guide-dutilisation)

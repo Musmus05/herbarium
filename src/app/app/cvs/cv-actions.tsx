@@ -13,7 +13,7 @@ export function CvActions({
 }: {
   id: string;
   filePath: string | null;
-  labels: { download: string; noFile: string; delete: string; confirm: string };
+  labels: { download: string; noFile: string; delete: string; confirm: string; failed: string };
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -28,8 +28,14 @@ export function CvActions({
     if (!window.confirm(labels.confirm)) return;
     start(async () => {
       const supabase = createClient();
+      // The record goes first: if the file then stays behind, nothing points
+      // to it, and deleting the account still sweeps the whole folder.
+      const { data, error } = await supabase.from("cvs").delete().eq("id", id).select("id");
+      if (error || !data?.length) {
+        window.alert(labels.failed);
+        return;
+      }
       if (filePath) await supabase.storage.from("cvs").remove([filePath]);
-      await supabase.from("cvs").delete().eq("id", id);
       router.refresh();
     });
   }

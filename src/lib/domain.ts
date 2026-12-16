@@ -50,6 +50,9 @@ export const WAITING: Status[] = ["applied", "followed_up"];
 
 export const FOLLOW_UP_DAYS = 10;
 
+/** The shared demo account (supabase/migrations/20261101120000_demo_account.sql). */
+export const DEMO_USER_ID = "11111111-1111-4111-8111-111111111111";
+
 export function isAnswered(s: Status) {
   return ANSWERED.includes(s);
 }

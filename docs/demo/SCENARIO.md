@@ -1,62 +1,38 @@
-# Vidéo de démo : scénario de tournage
+# Démonstration d’Herbarium
 
-La vidéo de la page d'accueil et du README suit ce scénario. Elle est produite automatiquement, et peut aussi être tournée à la main avec [Recordly](https://github.com/webadderallorg/Recordly).
+Le film suit une candidature fictive pour un stage en cybersécurité chez Suncor à Ottawa pendant 43 secondes. Le lecteur choisit la version française ou anglaise selon la langue du site. Les deux MP4 contiennent une bande-son stéréo. La lecture automatique démarre en sourdine. Le bouton « Activer le son » lance la musique et les bruitages.
 
-## Refaire la vidéo automatiquement
+## Déroulé
 
-`scripts/record-demo.mjs` joue ce scénario dans Edge sans fenêtre, sur un build de production local, avec un curseur lissé, des effets de clic et des zooms qui suivent l'action (comme le zoom automatique de Recordly) :
+| Temps | Plan |
+| --- | --- |
+| 0:00 | La fiche fleurie donne un aperçu du résultat. |
+| 0:03 | On saisit Suncor et le poste à Ottawa, puis on choisit le type « À l’étranger ». |
+| 0:07 | On sélectionne le CV cybersécurité et on ajoute la fiche à l’herbier. |
+| 0:12 | Dix jours plus tard, la vue d’ensemble signale une relance à faire aujourd’hui. |
+| 0:17 | Après avoir relancé Suncor, on passe la fiche au statut Relancée. |
+| 0:21 | Un exemple montre comment demander à Claude de noter un entretien via MCP. |
+| 0:26 | L’historique attribue la mise à jour à Claude et la plante fleurit. |
+| 0:31 | La liste compare les postes, les statuts, les CV et les dates de relance. |
+| 0:35 | Le filtre Entretien isole les fiches de Suncor, Shopify, Thales et CGI. |
+| 0:40 | La fiche revient sur la couverture pour boucler le film. |
 
-```bash
-npx supabase start
-npm run demo:reset                 # remet les 17 candidatures d'exemple
-npm run build && npx next start -p 3100
-node scripts/record-demo.mjs       # écrit docs/demo/herbarium-demo.mp4 et affiche les temps des chapitres
-npm run demo -- 19 20              # vidéo web, image d'attente, GIF du README (début 19 s, 20 s)
+Les neuf repères du lecteur sont définis dans `src/components/demo-video.tsx` et leurs libellés dans `src/lib/i18n/dictionaries.ts`.
+
+## Refaire les exports
+
+Prérequis pour la capture locale avec Node.js 22 ou plus récent et Microsoft Edge installé. Depuis la racine du dépôt, après avoir installé les dépendances de l’application avec `npm ci`, lancer les commandes suivantes.
+
+```sh
+npm ci --prefix scripts/film
+node scripts/record-demo.mjs
+npm run demo
 ```
 
-Reportez les temps affichés dans `DEMO_CHAPTERS` (`src/components/demo-video.tsx`).
+La variable `BROWSER_CHANNEL=chrome` permet d’utiliser Google Chrome s’il est installé. Pour retravailler le montage après la capture, lancer `npm --prefix scripts/film run dev`. Pour exporter à nouveau sans refaire la capture, lancer `npm --prefix scripts/film run render`, puis `npm run demo`.
 
-## Tourner à la main avec Recordly
-
-Recordly se pilote uniquement à la souris. Le reste de ce document sert à tourner la vidéo avec lui.
-
-**Durée visée : 60 à 75 secondes, interface en anglais** (compréhensible par tous). Pas de voix : la vidéo tourne en boucle, sans son, sur l'accueil.
-
-## Préparer
-
-1. Lancez l'app **en ligne** (https://herbarium-eta.vercel.app) dans **Chrome ou Edge**, pour que les plantes se peignent en direct.
-   La démo se remet à zéro toutes les heures : tournez juste après une heure pile pour partir des 17 candidatures d'exemple.
-2. Fenêtre du navigateur en **1440 × 900** environ, zoom du navigateur à 100 %, barre de favoris masquée, aucun autre onglet visible.
-3. Déconnectez-vous avant de commencer (la vidéo part de l'accueil).
-
-## Régler Recordly
-
-- Source : **la fenêtre du navigateur** (pas l'écran entier).
-- Micro et son système : **désactivés**.
-- Zoom automatique : **activé** ; curseur lissé : **activé**.
-- Arrière-plan / cadre : sobre, couleur proche de `#e9ece2` ou `#1e3a2b`.
-
-## Tourner
-
-Bougez la souris lentement et marquez une courte pause (1 s) avant chaque clic : le zoom automatique de Recordly suit le curseur.
-
-| Temps | Chapitre | Action |
-|---|---|---|
-| 0:00 | **Accueil** | Laissez la forêt se peindre (3 s). Cliquez **J'ai déjà un compte**. |
-| 0:06 | | Connectez-vous avec `demo@herbarium.test` / `demo-herbarium-2026`. |
-| 0:12 | **Vue d'ensemble** | Survolez la barre « Où en sont vos candidatures », puis les **Relances à faire** (pastille ocre du menu). |
-| 0:22 | **Nouvelle candidature** | Cliquez le ticket **Nouvelle candidature · N° 018**. Tapez `Jardin des Plantes`, puis `Stage en botanique`. Choisissez l'étiquette **Recherche**. Laissez l'aperçu se peindre à droite (2 s). |
-| 0:38 | | Changez le statut sur **Entretien** : la plante de l'aperçu fleurit. Remettez **Envoyée**, puis cliquez **Ajouter à l'herbier**. |
-| 0:46 | **La fiche** | Sur la fiche créée, laissez la plante se peindre (2 s). |
-| 0:50 | **Mettre à jour** | Dans **Candidatures**, ouvrez le menu du statut d'une ligne et passez-la à **Entretien**. |
-| 0:56 | **CV** | Cliquez **CV** : montrez le taux de réponse par version. |
-| 1:02 | **Analyse** | Revenez à **Vue d'ensemble**, faites défiler jusqu'à **Réponses par type de stage / par CV / par canal** et la phrase **À retenir**. Fin. |
-
-## Exporter
-
-- Format **MP4**, **1080p**, 30 images/s, qualité « haute » (le fichier sera recompressé ensuite).
-- Facultatif : un **GIF** de 15 à 20 s (de 0:22 à 0:46, la création d'une candidature), 960 px de large, pour le README.
-- Enregistrez le projet `.recordly` à côté, pour pouvoir retoucher.
-
-Déposez les fichiers dans `docs/demo/` (`herbarium-demo.mp4`, et `herbarium-demo.gif` si vous l'avez fait).
-Si l'enchaînement s'écarte du tableau, notez les vrais temps de début de chaque chapitre : ils servent aux chapitres cliquables de l'accueil (`DEMO_CHAPTERS` dans `src/components/demo-video.tsx`).
+- `scripts/film/capture.mjs` enregistre dans Edge les composants du formulaire, de la vue d’ensemble, de la fiche et de la liste des candidatures en triple résolution. Le moteur WebGL de l’application peint la plante en 24 étapes.
+- `scripts/film/fixture.jsx` fournit des données fictives en mémoire. La capture fonctionne hors ligne, sans compte, sans base et sans clé. Le dialogue avec Claude, les menus déroulants et le pointeur sont animés au montage. Aucun appel MCP réel n’est effectué.
+- `scripts/film/src/Composition.tsx` assemble les plans. Après une modification de la mise en page, vérifier les cadrages et la position du pointeur dans Remotion Studio.
+- `scripts/demo-sound.mjs` synthétise localement la musique originale et les bruitages. La commande `npm run demo` ajoute la piste AAC aux quatre MP4 après le rendu. Pour ajuster la musique sans réencoder les images, modifier ce script puis lancer `npm run demo:audio` une fois les quatre MP4 disponibles.
+- Les masters locaux de 1 600 × 1 000 pixels à 30 images/s restent dans `docs/demo`. Les fichiers publiables sont les deux MP4 H.264 de 1 280 × 800 pixels, leurs affiches WebP dans `public/demo` et l’extrait GIF du README dans `docs/demo`.
