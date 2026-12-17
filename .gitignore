@@ -50,7 +50,7 @@ supabase/.temp
 **/.impeccable/hook.cache.json
 **/.impeccable/live/
 **/.impeccable/mocks/
-.claude/settings.local.json
+.claude/
 **/.impeccable/questions/
 
 # Local video masters (web exports live in public/demo)
