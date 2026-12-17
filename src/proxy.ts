@@ -4,6 +4,17 @@ import { NextResponse, type NextRequest } from "next/server";
 // Refreshes the Supabase session cookie on every request and keeps
 // signed-out visitors out of /app. Authorization itself is enforced by RLS.
 export async function proxy(request: NextRequest) {
+  // Once the own domain is live (CANONICAL_HOST, set in Vercel), the old
+  // *.vercel.app address sends visitors there, keeping the page asked for.
+  // Agents (/api/mcp) are left out by the matcher: a redirect would drop
+  // their Authorization header.
+  const canonical = process.env.CANONICAL_HOST;
+  const host = request.headers.get("host") ?? "";
+  if (canonical && host !== canonical && host.endsWith(".vercel.app") && process.env.VERCEL_ENV === "production") {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${canonical}`);
+    return NextResponse.redirect(url, 308);
+  }
+
   // Canonicalise percent-encoded paths first (/%61pp is /app): the platform
   // may decode them for routing, so the checks below must see the same path.
   const raw = request.nextUrl.pathname;

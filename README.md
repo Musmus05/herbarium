@@ -348,6 +348,8 @@ Le système visuel complet (couleurs, typographie, règles) est décrit dans [DE
 
 Chaque fusion sur `main` redéploie le site ; chaque Pull Request a son URL d'aperçu.
 
+**Passer à votre propre domaine.** Ajoutez-le au projet Vercel, puis mettez `https://<domaine>` en Site URL de Supabase et ajoutez `https://<domaine>/**` aux Redirect URLs. Dans Vercel, réglez `NEXT_PUBLIC_SITE_URL=https://<domaine>` et `CANONICAL_HOST=<domaine>`, puis redéployez : l'adresse `*.vercel.app` renvoie alors vers le domaine en gardant la page demandée. Les agents MCP gardent l'ancienne adresse, qui continue de répondre. Les données ne bougent pas ; chacun se reconnecte une fois, la session étant liée à l'adresse.
+
 ---
 
 ## Contribuer
