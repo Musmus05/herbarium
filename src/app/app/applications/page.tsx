@@ -31,7 +31,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
   const needle = q.toLocaleLowerCase();
   const rows = apps.filter(
     (a) =>
-      (!type || a.type === type) &&
+      (!type || a.types.includes(type)) &&
       (!status || a.status === status) &&
       (!due || (WAITING.includes(a.status) && a.follow_up_on !== null && daysFromToday(a.follow_up_on) <= 7)) &&
       (!needle || `${a.company} ${a.role}`.toLocaleLowerCase().includes(needle)),
@@ -125,7 +125,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                       </Link>
                       <div className="text-sm text-ink-2">{a.role}</div>
                     </td>
-                    <td className="py-3 pr-4 align-top text-ink-2">{t.type[a.type]}</td>
+                    <td className="py-3 pr-4 align-top text-ink-2">{a.types.map((k) => t.type[k]).join(", ")}</td>
                     <td className="relative z-10 py-2 pr-4 align-top">
                       <StatusSelect id={a.id} status={a.status} labels={t.status} label={t.applications.changeStatus} failed={t.applications.changeFailed} />
                     </td>

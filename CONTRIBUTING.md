@@ -31,4 +31,4 @@ npm run lint && npm run typecheck && npm run build
 
 - Toute modification de schéma passe par une nouvelle migration dans `supabase/migrations/` (jamais en modifiant une migration déjà fusionnée), puis `npm run db:types`.
 - Tout texte visible passe par `src/lib/i18n/dictionaries.ts`, en français **et** en anglais.
-- Les choix visuels suivent [DESIGN.md](DESIGN.md). Le skill [Impeccable](https://impeccable.style) est installé dans `.claude/skills/impeccable` : `/impeccable critique <page>` ou `npx impeccable detect src/` avant de proposer un changement d'interface.
+- Les choix visuels suivent [DESIGN.md](DESIGN.md). Avant de proposer un changement d'interface, `npx impeccable detect src/` ([Impeccable](https://impeccable.style)) repère les défauts courants.
