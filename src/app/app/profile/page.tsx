@@ -30,7 +30,7 @@ export default async function ProfilePage() {
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   const f = t.form;
   const fieldLabels: Record<string, string> = {
-    company: f.company, role: f.role, type: f.type, status: f.status, channel: f.channel,
+    company: f.company, role: f.role, type: f.type, types: f.type, status: f.status, channel: f.channel,
     city: f.city, country: f.country, url: f.url, cv_id: f.cv, applied_on: f.appliedOn,
     follow_up_on: f.followUpOn, answered_on: f.answeredOn, start_on: f.startOn,
     duration_months: f.duration, contact_name: f.contactName, contact_email: f.contactEmail,

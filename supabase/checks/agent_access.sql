@@ -152,6 +152,19 @@ begin
   res := public.agent_call(w, 'create_application', '{"fields":{"company":"Quick No","role":"Intern","status":"rejected"}}');
   assert (res ->> 'answered_on')::date = public.app_today(), 'answered on insert: ' || res;
 
+  -- Several types: kept once each, in order; type is the first.
+  res := public.agent_call(w, 'create_application',
+    '{"fields":{"company":"Kyoto Lab","role":"Research abroad","types":["research","abroad","research"]}}');
+  assert res -> 'types' = '["abroad", "research"]'::jsonb and res ->> 'type' = 'abroad', 'types: ' || res;
+  new_id := (res ->> 'id')::uuid;
+  res := public.agent_call(r, 'list_applications', '{"type":["research"],"limit":200}');
+  assert exists (select 1 from jsonb_array_elements(res -> 'applications') e where (e ->> 'id')::uuid = new_id), 'types filter: ' || res;
+  -- An older client sending type alone replaces the list.
+  res := public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"type":"startup"}'::jsonb));
+  assert res -> 'types' = '["startup"]'::jsonb and res ->> 'type' = 'startup', 'legacy type: ' || res;
+  res := public.agent_call(w, 'update_application', jsonb_build_object('id', new_id, 'fields', '{"types":[]}'::jsonb));
+  assert res -> 'types' = '["other"]'::jsonb, 'empty types: ' || res;
+
   res := public.agent_call(r, 'list_cvs');
   assert jsonb_array_length(res) = 3, 'cvs: ' || res;
   raise notice 'agent_access: all checks passed';
@@ -163,9 +176,9 @@ reset role;
 -- Journal: three writes, signed by the key's name.
 do $$
 begin
-  assert (select count(*) from public.agent_activity where agent = 'Claude') = 7,
+  assert (select count(*) from public.agent_activity where agent = 'Claude') = 10,
     'journal count ' || (select count(*) from public.agent_activity);
-  assert (select count(*) from public.status_events where actor = 'Claude') = 5, 'actor on status events';
+  assert (select count(*) from public.status_events where actor = 'Claude') = 6, 'actor on status events';
   -- Changes made by the person keep a null actor. (Here every call shares one
   -- transaction, so clear the agent name agent_call set for it.)
   perform set_config('herbarium.actor', '', true);

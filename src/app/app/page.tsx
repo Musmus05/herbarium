@@ -66,7 +66,7 @@ export default async function OverviewPage() {
     .sort((x, y) => y.answered_on!.localeCompare(x.answered_on!))
     .slice(0, 5);
 
-  const byType = breakdown(apps, (a) => a.type);
+  const byType = breakdown(apps, (a) => a.types);
   const byCv = breakdown(apps, (a) => a.cv_id ?? "none");
   const byChannel = breakdown(apps, (a) => a.channel);
 

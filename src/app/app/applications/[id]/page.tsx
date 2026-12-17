@@ -127,7 +127,7 @@ export default async function ApplicationPage({ params }: PageProps<"/app/applic
               title={a.company}
               subtitle={a.role}
               rows={[
-                { label: t.detail.labelRows.type, value: t.type[a.type] },
+                { label: t.detail.labelRows.type, value: a.types.map((k) => t.type[k]).join(", ") },
                 ...(place ? [{ label: t.detail.labelRows.place, value: place }] : []),
                 { label: t.detail.labelRows.channel, value: t.channel[a.channel] },
                 {

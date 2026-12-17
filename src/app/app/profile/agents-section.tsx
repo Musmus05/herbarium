@@ -27,7 +27,7 @@ type Activity = {
 };
 
 const TAG =
-  "tag-cut inline-flex h-9 items-center border-[1.5px] border-rule-strong bg-sheet-raised/60 px-4 text-sm text-ink-2 hover:border-ink-3 hover:text-ink peer-checked:border-fern peer-checked:bg-fern peer-checked:text-fern-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tape";
+  "tag-cut inline-flex h-9 items-center border-[1.5px] border-rule-strong bg-sheet-raised/60 px-4 text-sm text-ink-2 hover:border-ink-3 hover:text-ink peer-checked:border-fern peer-checked:bg-fern peer-checked:text-fern-ink peer-checked:hover:border-fern peer-checked:hover:bg-fern-hover peer-checked:hover:text-fern-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tape";
 
 function when(iso: string, locale: string) {
   return new Date(iso).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", {
