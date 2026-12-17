@@ -12,7 +12,7 @@ import type { Database, Json } from "@/lib/supabase/types";
 
 type AgentApplication = Application & { cv_label: string | null };
 /** What lists return: enough to pick an application, without the long text. */
-type Summary = Pick<Application, "id" | "number" | "company" | "role" | "type" | "status" | "city" | "country" | "applied_on" | "follow_up_on"> & { cv: string | null };
+type Summary = Pick<Application, "id" | "number" | "company" | "role" | "type" | "types" | "status" | "city" | "country" | "applied_on" | "follow_up_on"> & { cv: string | null };
 
 /** Errors raised by agent_call, rewritten for the agent reading them. */
 const ERRORS: Record<string, string> = {
@@ -70,7 +70,13 @@ const nullable = <T extends z.ZodType>(s: T) => s.nullable().optional();
 const applicationFields = {
   company: z.string().trim().min(1).max(120).describe("Company, lab or organisation"),
   role: z.string().trim().min(1).max(160).describe("Internship title"),
-  type: z.enum(TYPES).optional().describe("Kind of internship"),
+  types: z
+    .array(z.enum(TYPES))
+    .min(1)
+    .max(TYPES.length)
+    .optional()
+    .describe("Kinds of internship, all that apply (e.g. research and abroad). Replaces the existing list."),
+  type: z.enum(TYPES).optional().describe("Deprecated: a single kind. Use types."),
   status: z.enum(STATUSES).optional().describe("Where it stands. Defaults to applied."),
   channel: z.enum(CHANNELS).optional().describe("How the user applied"),
   city: nullable(z.string().trim().max(80)),
@@ -104,6 +110,7 @@ function summary(a: AgentApplication): Summary {
     company: a.company,
     role: a.role,
     type: a.type,
+    types: a.types,
     status: a.status,
     city: a.city,
     country: a.country,
@@ -163,7 +170,7 @@ export function createAgentServer(token: string) {
         "When next_offset is set, call again with offset = next_offset for the next page.",
       inputSchema: {
         status: z.array(z.enum(STATUSES)).optional().describe("Keep only these statuses"),
-        type: z.array(z.enum(TYPES)).optional().describe("Keep only these internship types"),
+        type: z.array(z.enum(TYPES)).optional().describe("Keep applications having any of these internship types"),
         search: z.string().max(100).optional().describe("Text to find in company, role, city or country"),
         limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
         offset: z.number().int().min(0).optional().describe("Skip this many results (paging)"),
@@ -209,7 +216,7 @@ export function createAgentServer(token: string) {
     },
     guard(async () => {
       const apps = await callAgent<Application[]>(token, "stats_rows");
-      const byType = Object.fromEntries(TYPES.map((t) => [t, apps.filter((a) => a.type === t).length]));
+      const byType = Object.fromEntries(TYPES.map((t) => [t, apps.filter((a) => (a.types ?? [a.type]).includes(t)).length]));
       const rate = responseRate(apps);
       return json({
         total: apps.length,

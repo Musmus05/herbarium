@@ -24,7 +24,7 @@ type Props = {
   cancelHref: string;
 };
 
-type Draft = { company: string; role: string; type: InternshipType; status: Status; applied: string; cv: string; city: string; country: string };
+type Draft = { company: string; role: string; types: InternshipType[]; status: Status; applied: string; cv: string; city: string; country: string };
 
 /**
  * The application form, filled in like a herbarium label: ruled blanks,
@@ -55,7 +55,7 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
   const [draft, setDraft] = useState<Draft>({
     company: a?.company ?? "",
     role: a?.role ?? "",
-    type: a?.type ?? "other",
+    types: a?.types ?? [],
     status: a?.status ?? "applied",
     applied: initialApplied,
     cv: initialCv,
@@ -75,6 +75,8 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
   /** Links a field to its error, or else to its hint. */
   const describe = (name: string, hint = false) =>
     state.fieldErrors?.[name] ? `${name}-error` : hint ? `${name}-hint` : undefined;
+  // Ticked types: what was submitted after an error, else the saved ones.
+  const checkedTypes = values?.types !== undefined ? values.types.split(",") : (a?.types ?? []);
   const hasError = (...names: string[]) => names.some((n) => state.fieldErrors?.[n]);
 
   // Take the person to the first field to fix.
@@ -89,7 +91,7 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
     setDraft({
       company: get("company"),
       role: get("role"),
-      type: (get("type") || "other") as InternshipType,
+      types: data.getAll("types").map(String) as InternshipType[],
       status: (get("status") || "applied") as Status,
       applied: get("applied_on"),
       cv: get("cv_id"),
@@ -117,11 +119,13 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
           </div>
 
           <fieldset>
-            <legend className="mb-3 text-sm font-medium text-ink">{f.type}</legend>
+            <legend className="mb-3 text-sm font-medium text-ink">
+              {f.type} <span className="font-normal text-ink-3">{f.typeHint}</span>
+            </legend>
             <div className="flex flex-wrap gap-x-2 gap-y-2.5">
               {TYPES.map((type) => (
                 <label key={type} className="cursor-pointer">
-                  <input type="radio" name="type" value={type} defaultChecked={v("type", a?.type ?? "other") === type} className="peer sr-only" />
+                  <input type="checkbox" name="types" value={type} defaultChecked={checkedTypes.includes(type)} className="peer sr-only" />
                   <span className="tag-cut inline-flex h-9 items-center border-[1.5px] border-rule-strong bg-sheet-raised/60 px-4 text-sm text-ink-2 hover:border-ink-3 hover:text-ink peer-checked:border-fern peer-checked:bg-fern peer-checked:text-fern-ink peer-checked:hover:border-fern peer-checked:hover:text-fern-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tape">
                     {t.type[type]}
                   </span>
@@ -269,7 +273,7 @@ export function ApplicationForm({ t, locale, cvs, application: a, plantSeed, num
               title={draft.company || f.company}
               subtitle={draft.role || f.role}
               rows={[
-                { label: t.detail.labelRows.type, value: t.type[draft.type] },
+                { label: t.detail.labelRows.type, value: (draft.types.length ? draft.types : (["other"] as const)).map((k) => t.type[k]).join(", ") },
                 ...(place ? [{ label: t.detail.labelRows.place, value: place }] : []),
                 { label: t.detail.labelRows.cv, value: cvLabel ?? "–" },
                 { label: t.detail.labelRows.applied, value: formatDay(draft.applied || null, locale, "long") ?? t.detail.noDate },

@@ -70,7 +70,7 @@ const all = await call(writer, "list_applications", { limit: 200 });
 check(all.data?.total > 0, "list_applications", all.text.slice(0, 200));
 
 const abroad = await call(writer, "list_applications", { type: ["abroad"] });
-check(abroad.data?.applications.every((a) => a.type === "abroad"), "filter by type");
+check(abroad.data?.applications.every((a) => a.types.includes("abroad")), "filter by type");
 
 const stats = await call(writer, "get_stats");
 check(stats.data?.total === all.data?.total, "get_stats", stats.text.slice(0, 200));
@@ -84,7 +84,7 @@ check(Array.isArray(followUps.data?.due), "list_follow_ups");
 const created = await call(writer, "create_application", {
   company: "Smoke Test Lab",
   role: "Agent intern",
-  type: "research",
+  types: ["research", "abroad"],
   cv_id: cvs.data[0].id,
   applied_on: "2026-12-01",
   follow_up_on: "2026-12-11",

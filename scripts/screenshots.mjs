@@ -129,7 +129,7 @@ try {
 
   // Headless browsers render WebGL in software: use the recorded paintings.
   await open("/", 200);
-  await evaluate("localStorage.setItem('herbarium:brush-slow', '1')");
+  await evaluate("localStorage.setItem('herbarium:brush-frames', '1')");
 
   await open("/", 5500);
   await shoot("landing");

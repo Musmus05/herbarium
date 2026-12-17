@@ -9,12 +9,19 @@ import type { Brush, Origin, Pt, Step } from "./botany";
  * components play the recorded frames instead (see canPaintLive).
  */
 
-const SLOW_KEY = "herbarium:brush-slow";
+/** Slow starts in a row; reset by a fast one. */
+const SLOW_KEY = "herbarium:brush-slow-starts";
+/** Set by the capture scripts to always play the recorded frames. */
+const FRAMES_KEY = "herbarium:brush-frames";
+/** Before: one slow start switched a browser to frames for good. */
+const LEGACY_SLOW_KEY = "herbarium:brush-slow";
+const SLOW_STARTS = 2;
 
 /**
  * Whether this browser should paint live. Firefox keeps no shader cache and
- * recompiles p5.brush's shaders on every page load (about 20 s on Windows),
- * and a browser where the brush once started slowly is remembered.
+ * recompiles p5.brush's shaders on every page load (about 20 s on Windows).
+ * Chromium browsers cache them, so a first slow start (shaders compiled for
+ * the first time) says nothing: only repeated slow starts switch to frames.
  */
 let liveDecision: boolean | null = null;
 
@@ -27,7 +34,9 @@ export function canPaintLive() {
 function decideLive() {
   if (/firefox\//i.test(navigator.userAgent)) return false;
   try {
-    if (localStorage.getItem(SLOW_KEY) === "1") return false;
+    localStorage.removeItem(LEGACY_SLOW_KEY);
+    if (localStorage.getItem(FRAMES_KEY) === "1") return false;
+    if (Number(localStorage.getItem(SLOW_KEY)) >= SLOW_STARTS) return false;
   } catch {
     // Storage blocked: fall through to the WebGL check.
   }
@@ -38,9 +47,14 @@ function decideLive() {
   }
 }
 
-function rememberSlow() {
+// Only the first canvas of a page load measures the start.
+let measured = false;
+function rememberStart(slow: boolean) {
+  if (measured) return;
+  measured = true;
   try {
-    localStorage.setItem(SLOW_KEY, "1");
+    if (slow) localStorage.setItem(SLOW_KEY, String(Number(localStorage.getItem(SLOW_KEY)) + 1));
+    else localStorage.removeItem(SLOW_KEY);
   } catch {
     // Storage blocked: the next visit measures again.
   }
@@ -149,8 +163,8 @@ export async function paint(opts: PaintOptions) {
   const scale = Math.max(0.8, Math.min(opts.width, opts.height) / 400);
   setScale(brush, scale);
   brush.render();
-  // A slow first start means slow shader compilation: use recorded frames next time.
-  if (performance.now() - started > 1500) rememberSlow();
+  // Slow starts every visit mean shaders are never cached: frames will be used.
+  rememberStart(performance.now() - started > 1500);
 
   const origin: Origin = ([x, y]: Pt) => [x - opts.width / 2, y - opts.height / 2];
   const job: Job = {

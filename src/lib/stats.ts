@@ -35,16 +35,18 @@ export function medianDelay(apps: Application[]) {
   return delays.length % 2 ? delays[mid] : Math.round((delays[mid - 1] + delays[mid]) / 2);
 }
 
-export function breakdown(apps: Application[], keyOf: (a: Application) => string): Breakdown[] {
+/** Rates per group. An application with several keys (types) counts in each. */
+export function breakdown(apps: Application[], keyOf: (a: Application) => string | string[]): Breakdown[] {
   const groups = new Map<string, Breakdown>();
   for (const a of apps) {
     if (!isSent(a.status)) continue;
-    const key = keyOf(a);
-    const g = groups.get(key) ?? { key, sent: 0, answered: 0, interviews: 0, rate: null };
-    g.sent += 1;
-    if (isAnswered(a.status)) g.answered += 1;
-    if (a.status === "interview" || a.status === "offer") g.interviews += 1;
-    groups.set(key, g);
+    for (const key of new Set([keyOf(a)].flat())) {
+      const g = groups.get(key) ?? { key, sent: 0, answered: 0, interviews: 0, rate: null };
+      g.sent += 1;
+      if (isAnswered(a.status)) g.answered += 1;
+      if (a.status === "interview" || a.status === "offer") g.interviews += 1;
+      groups.set(key, g);
+    }
   }
   return [...groups.values()]
     .map((g) => ({ ...g, rate: g.sent ? g.answered / g.sent : null }))

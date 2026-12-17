@@ -27,9 +27,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} className={`${ui.variable} ${label.variable} h-full antialiased`}>
       <head>
-        {/* Declared here rather than through app/icon.svg: the metadata icon
-            tag was re-inserted on every navigation and the tab icon blinked. */}
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        {/* Declared here rather than through app/icon: the metadata icon
+            tag was re-inserted on every navigation and the tab icon blinked.
+            A painted flower, so raster images rather than SVG. */}
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" href="/icon.png" type="image/png" sizes="512x512" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body className="min-h-full">{children}</body>
     </html>

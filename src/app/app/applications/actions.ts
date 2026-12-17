@@ -32,7 +32,12 @@ const optionalDate = z
 const fields = z.object({
   company: z.string().trim().min(1).max(120),
   role: z.string().trim().min(1).max(160),
-  type: z.enum(TYPES as [string, ...string[]]),
+  // Ticked tags, sent as "research,abroad". None ticked: other.
+  types: z
+    .string()
+    .transform((v) => [...new Set(v.split(",").filter(Boolean))])
+    .pipe(z.array(z.enum(TYPES as [string, ...string[]])).max(TYPES.length))
+    .transform((v) => (v.length ? v : ["other"])),
   status: z.enum(STATUSES as [string, ...string[]]),
   channel: z.enum(CHANNELS as [string, ...string[]]),
   city: optionalText(80),
@@ -73,7 +78,9 @@ const schema = fields.refine((v) => !v.answered_on || !v.applied_on || v.answere
 });
 
 function raw(form: FormData) {
-  return Object.fromEntries(Object.keys(fields.shape).map((k) => [k, String(form.get(k) ?? "")]));
+  return Object.fromEntries(
+    Object.keys(fields.shape).map((k) => [k, k === "types" ? form.getAll(k).map(String).join(",") : String(form.get(k) ?? "")]),
+  );
 }
 
 const DATES = new Set(["applied_on", "follow_up_on", "answered_on", "start_on"]);
@@ -109,8 +116,8 @@ function dbError(error: { code?: string; message: string }, values: Record<strin
 }
 
 type Parsed = z.infer<typeof schema>;
-type Row = Omit<Parsed, "type" | "status" | "channel"> & {
-  type: (typeof TYPES)[number];
+type Row = Omit<Parsed, "types" | "status" | "channel"> & {
+  types: (typeof TYPES)[number][];
   status: Status;
   channel: (typeof CHANNELS)[number];
 };
